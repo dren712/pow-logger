@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { connection } from 'next/server'
 import { PROFILE_REVALIDATE_SECONDS } from '@/app/lib/githubProfile'
 import { loadBuilderProfile } from '@/app/lib/builderProfileCache'
 import { SITE, PROFILE_ERRORS, compact, formatMonth, languageColor, plural } from '@/app/lib/profileFormat'
@@ -73,6 +74,9 @@ export default async function BuilderProfilePage({ params }: PageProps) {
   const result = await loadBuilderProfile(username)
 
   if (!result.ok) {
+    if (result.reason === 'rate_limited' || result.reason === 'unavailable') {
+      await connection()
+    }
     const err = PROFILE_ERRORS[result.reason]
     return (
       <div className="pv flex flex-1 flex-col">

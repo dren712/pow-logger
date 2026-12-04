@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { connection } from 'next/server'
 import { loadBuilderProfile } from '@/app/lib/builderProfileCache'
 import { SITE, PROFILE_ERRORS, formatMonth, plural, profileSummary } from '@/app/lib/profileFormat'
 import RichText, { cleanText } from '@/app/components/builder-qa/RichText'
@@ -35,6 +36,9 @@ export default async function ResumePage({ params }: PageProps) {
   const { username } = await params
   const result = await loadBuilderProfile(username)
   if (!result.ok) {
+    if (result.reason === 'rate_limited' || result.reason === 'unavailable') {
+      await connection()
+    }
     const err = PROFILE_ERRORS[result.reason]
     return (
       <div className="pv flex flex-1 flex-col">

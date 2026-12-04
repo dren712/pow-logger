@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { connection } from 'next/server'
 import SiteNav from '@/app/components/SiteNav'
 import YearShareLinks from '@/app/components/YearShareLinks'
 import { loadYearStats } from '@/app/lib/yearStatsCache'
@@ -25,6 +26,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function YearPage({ params }: Props) {
   const { username } = await params
   const result = await loadYearStats(username, 2026)
+  if (!result.ok && result.reason === 'unavailable') {
+    await connection()
+  }
   const url = `${SITE}/gh/${encodeURIComponent(username.toLowerCase())}/2026`
   const stats = result.ok ? result.stats : null
   return <div className="pv flex flex-1 flex-col">
