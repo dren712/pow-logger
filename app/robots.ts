@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: ['/', '/api/gh-badge/'],
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/', '/admin'],
       },
     ],
     sitemap: `${SITE}/sitemap.xml`,

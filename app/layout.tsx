@@ -3,11 +3,14 @@ import "./globals.css";
 import Footer from "./components/Footer";
 import WalletContextProvider from "./providers/WalletProvider";
 import { SITE } from "./lib/profileFormat";
+import { serializeJsonLd, softwareApplicationJsonLd } from "./lib/jsonLd";
 import AppAnalytics from "./components/AppAnalytics";
 
 const TITLE = "PROVN — The developer résumé nobody can fake";
 const DESCRIPTION =
-  "A verified developer profile and résumé built from your merged GitHub work. Every claim links to proof.";
+  "A verified developer profile, résumé generator, and 2026 GitHub year card built from your merged GitHub work. Every claim links to proof.";
+
+const APP_JSON_LD = serializeJsonLd(softwareApplicationJsonLd());
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -23,8 +26,13 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   applicationName: "PROVN",
+  category: "technology",
+  creator: "PROVN",
+  publisher: "PROVN",
   keywords: [
+    "GitHub résumé generator",
     "developer résumé",
+    "2026 GitHub year card",
     "verified developer profile",
     "GitHub contributions",
     "merged pull requests",
@@ -59,6 +67,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased">
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: APP_JSON_LD }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         <WalletContextProvider>
           {children}
