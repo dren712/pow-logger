@@ -8,6 +8,7 @@ import {
   TAILOR_MODELS,
   buildTailorPrompt,
   groundTailoredResume,
+  isTailorEnabled,
   readUsageCookie,
   signUsageCookie,
   tailoredResumeSchema,
@@ -23,14 +24,14 @@ function usedCount(request: NextRequest, secret: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const secret = process.env.PROVN_SERVER_SECRET
-  if (!secret) return NextResponse.json({ remaining: 0, available: false })
+  if (!isTailorEnabled()) return NextResponse.json({ remaining: 0, available: false })
+  const secret = process.env.PROVN_SERVER_SECRET!
   return NextResponse.json({ remaining: FREE_TAILOR_USES - usedCount(request, secret), available: true })
 }
 
 export async function POST(request: NextRequest) {
-  const secret = process.env.PROVN_SERVER_SECRET
-  if (!secret) return NextResponse.json({ error: unavailable }, { status: 503 })
+  if (!isTailorEnabled()) return NextResponse.json({ error: unavailable }, { status: 503 })
+  const secret = process.env.PROVN_SERVER_SECRET!
 
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1'
   const limit = checkRateLimit(`resume_tailor_${ip}`, 'ip', 4, 24 * 60 * 60 * 1000)
