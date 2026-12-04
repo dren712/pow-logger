@@ -6,6 +6,30 @@ import { fetchLeaderboard } from './lib/builderLeaderboard'
 
 export const revalidate = 300
 
+const FREE_TOOLS = [
+  {
+    eyebrow: 'Year in code',
+    title: '2026 in merged PRs',
+    body: 'Generate a shareable 2026 recap card of every pull request maintainers merged for you.',
+    href: '/year-card',
+    cta: 'Build your 2026 card',
+  },
+  {
+    eyebrow: 'GitHub profile',
+    title: 'README Rank Card Studio',
+    body: 'Customize a live SVG rank card with your score, tier, and merged PRs for your GitHub README.',
+    href: '/readme-card',
+    cta: 'Open card studio',
+  },
+  {
+    eyebrow: 'Head-to-head',
+    title: 'Compare two builders',
+    body: 'Put any two GitHub profiles side by side on merged PRs, projects shipped, stars, and score.',
+    href: '/compare',
+    cta: 'Compare builders',
+  },
+]
+
 const STEPS = [
   { title: 'Enter your GitHub username', body: 'No sign-up and no wallet. Your profile is built from your public work in seconds.' },
   { title: 'Get a résumé people can check', body: 'Every contribution links to the pull request a maintainer merged. Nothing is self-reported.' },
@@ -19,7 +43,7 @@ const COMPARE = [
 ]
 
 const FAQ = [
-  { q: 'Is it free?', a: 'Yes. The profile, the résumé PDF, the badge and the leaderboard are free.' },
+  { q: 'Is it free?', a: 'Yes. The profile, résumé PDF, 2026 year card, README card, comparisons and leaderboard are free.' },
   { q: 'What data do you read?', a: 'Only what GitHub already shows publicly: your profile, your public repositories and your merged pull requests in public projects. No login and no private data.' },
   { q: 'How is the score calculated?', a: 'Mostly from pull requests merged by other maintainers, then the number of projects you contributed to, stars on your own repositories, public repositories, followers and account age. Each part is capped, so one viral repo cannot max the score.' },
   { q: 'Where does Solana come in?', a: 'PROVN started as a proof protocol on Solana. Signed proof logging with a wallet is still available in the proof logger, and it is optional.' },
@@ -80,18 +104,46 @@ export default async function Home() {
                 The developer résumé <span className="pv-accent sm:whitespace-nowrap">nobody can fake</span>
               </h1>
               <p className="pv-muted max-w-xl text-[17px] leading-relaxed">
-                Anyone can write &ldquo;contributed to open source&rdquo;. PROVN builds your résumé from work that was actually merged,
-                with a link to prove each line.
+                Get a verified résumé PDF, 2026 merged-PR year card, and README rank card from your public GitHub in 5 seconds — zero login, every line backed by merged PRs.
               </p>
               <UsernameForm />
               <p className="pv-faint text-[13px]">
-                Built from public GitHub data only. See an example:{' '}
+                Public GitHub data only. Try an example:{' '}
                 <Link href="/gh/torvalds" className="pv-underline">torvalds</Link>
+                {' · '}
+                <Link href="/gh/torvalds/2026" className="pv-underline">2026 in merged PRs</Link>
               </p>
             </div>
             <div className="flex justify-center lg:justify-end">
               <ExampleCard />
             </div>
+          </div>
+        </section>
+
+        <section className="mx-auto w-full max-w-5xl px-5 py-12">
+          <p className="pv-eyebrow">Free tools</p>
+          <h2 className="mt-3 text-[24px] font-bold tracking-tight text-white sm:text-[28px]">
+            Ship proof you can share in seconds
+          </h2>
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            {FREE_TOOLS.map((tool) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className="pv-card pv-card-hover group flex flex-col justify-between p-6"
+              >
+                <div>
+                  <span className="pv-chip !text-[11px]">{tool.eyebrow}</span>
+                  <h3 className="mt-4 text-[17px] font-semibold text-white transition-colors group-hover:text-[#2ee59d]">
+                    {tool.title}
+                  </h3>
+                  <p className="pv-muted mt-2 text-[14px] leading-relaxed">{tool.body}</p>
+                </div>
+                <span className="pv-accent mt-5 inline-flex items-center gap-1 text-[13px] font-semibold">
+                  {tool.cta} <span aria-hidden="true">→</span>
+                </span>
+              </Link>
+            ))}
           </div>
         </section>
 
