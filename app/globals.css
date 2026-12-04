@@ -348,12 +348,14 @@ button:focus-visible, a:focus-visible, textarea:focus-visible {
    ========================================================================== */
 @media print {
   @page {
-    size: A4 portrait;
-    margin: 12mm 15mm;
+    margin: 0.5in;
   }
 
+  html,
   body {
     background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
     color: #111111 !important;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
     font-size: 11pt !important;
@@ -453,9 +455,12 @@ button:focus-visible, a:focus-visible, textarea:focus-visible {
 
 /* Printable résumé: profile pages print as a clean white document */
 @media print {
+  html,
   body {
-    background: #fff !important;
-    color: #111 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #111111 !important;
   }
   .no-print,
   footer {
@@ -708,35 +713,72 @@ button:focus-visible, a:focus-visible, textarea:focus-visible {
 }
 
 @media print {
-  .pv { color: #111 !important; }
-  .pv-card { background: #fff !important; border-color: #ddd !important; break-inside: avoid; }
+  html,
+  body,
+  .pv,
+  .pv-main,
+  .resume-stage {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #111111 !important;
+  }
+  .pv-card { background: #ffffff !important; border-color: #dddddd !important; box-shadow: none !important; break-inside: avoid; page-break-inside: avoid; }
   /* Printing a wallet passport prints only its dossier, not the dark on-screen profile. */
   .pv-main:has(> .provn-print-dossier) { display: block !important; }
   .pv-main:has(> .provn-print-dossier) > :not(.provn-print-dossier) { display: none !important; }
-  .resume-stage { padding: 0 !important; background: none !important; }
-  .resume-sheet { box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; max-width: none !important; font-size: 10.5pt !important; }
-  .resume-sheet a:hover { text-decoration: none; }
+  .resume-stage { padding: 0 !important; margin: 0 !important; }
   /* The global scroll containers clip a multi-page printout; let the résumé flow across pages. */
   html:has(.resume-sheet),
   html:has(.resume-sheet) body { overflow: visible !important; height: auto !important; min-height: 0 !important; display: block !important; }
   .pv:has(.resume-sheet) { display: block !important; }
-  /* The résumé prints on whatever paper the reader picks (A4 or Letter). */
-  @page resume { size: auto; margin: 14mm 16mm 15mm; }
-  .resume-sheet { page: resume; line-height: 1.42 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .resume-name { font-size: 22pt; }
-  .resume-bio { font-size: 10.5pt; }
-  .resume-meta, .resume-score { font-size: 9.5pt; }
-  .resume-aside, .resume-more { font-size: 9pt; }
-  .resume-heading { font-size: 8.5pt; break-after: avoid; margin-bottom: 9px; }
-  .resume-section { margin-top: 18px; }
+  /* The résumé prints on whatever paper the reader picks (A4 or Letter) with clean 0.5in margins. */
+  @page resume { size: auto; margin: 0.5in; }
+  .resume-sheet {
+    page: resume;
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    font-size: 10pt !important;
+    line-height: 1.42 !important;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .resume-sheet a,
+  .resume-sheet a:hover { color: inherit !important; text-decoration: none !important; }
+  .resume-top { break-inside: avoid; page-break-inside: avoid; }
+  .resume-name { font-size: 21pt; color: #000000 !important; }
+  .resume-bio { font-size: 10pt; color: #1f242d !important; }
+  .resume-meta { font-size: 9pt; color: #4b5260 !important; }
+  .resume-meta > span { border-left-color: #cfd4db !important; }
+  .resume-score { font-size: 9.5pt; color: #1f242d !important; }
+  .resume-score b { color: #0b7a4f !important; }
+  .resume-text { color: #1f242d !important; break-inside: avoid; page-break-inside: avoid; }
+  .resume-code { background: #f3f4f6 !important; color: #111111 !important; }
+  .resume-aside, .resume-more { font-size: 8.5pt; color: #4b5260 !important; }
+  .resume-heading { font-size: 8.5pt; color: #0b7a4f !important; border-bottom-color: #d8dce2 !important; break-after: avoid; page-break-after: avoid; margin-bottom: 8px; }
+  .resume-section { margin-top: 16px; break-inside: avoid; page-break-inside: avoid; }
+  .resume-item { break-inside: avoid; page-break-inside: avoid; }
   .resume-item + .resume-item { margin-top: 9px; }
-  .resume-row { break-after: avoid; }
-  .resume-bullets li { break-inside: avoid; }
-  .resume-fact { padding: 8px 10px; break-inside: avoid; }
-  .resume-fact b { font-size: 13pt; }
-  .resume-fact span { font-size: 8pt; }
-  .resume-facts, .resume-text { break-inside: avoid; }
+  .resume-item-title { color: #000000 !important; }
+  .resume-row { break-after: avoid; page-break-after: avoid; }
+  .resume-bullets { color: #1f242d !important; }
+  .resume-bullets li { break-inside: avoid; page-break-inside: avoid; }
+  .resume-facts { break-inside: avoid; page-break-inside: avoid; }
+  .resume-fact { background: #ffffff !important; border-color: #d8dce2 !important; padding: 8px 10px; break-inside: avoid; page-break-inside: avoid; }
+  .resume-fact b { font-size: 13pt; color: #000000 !important; }
+  .resume-fact span { font-size: 8pt; color: #4b5260 !important; }
   .resume-text, .resume-bullets { orphans: 3; widows: 3; }
-  .resume-verify { margin-top: 20px; font-size: 8pt; }
-  .resume-section:has(+ .resume-verify) { break-after: avoid; }
+  .resume-verify { margin-top: 18px; border-top-color: #d8dce2 !important; font-size: 8pt; color: #4b5260 !important; break-inside: avoid; page-break-inside: avoid; }
+  .resume-section:has(+ .resume-verify) { break-after: avoid; page-break-after: avoid; }
 }
