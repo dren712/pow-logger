@@ -6,6 +6,7 @@ import {
   FREE_TAILOR_USES,
   buildTailorPrompt,
   groundTailoredResume,
+  isTailorEnabled,
   readUsageCookie,
   signUsageCookie,
   tailoredResumeSchema,
@@ -69,6 +70,22 @@ assert.strictEqual(readUsageCookie(signUsageCookie(1, 'other'), secret), FREE_TA
 assert.strictEqual(readUsageCookie(`0.${signUsageCookie(1, secret).split('.')[1]}`, secret), FREE_TAILOR_USES, 'edited count rejected')
 assert.strictEqual(readUsageCookie('garbage', secret), FREE_TAILOR_USES)
 console.log('  ✓ usage cookie signing and tamper handling')
+
+assert.strictEqual(isTailorEnabled({}), false)
+assert.strictEqual(isTailorEnabled({ RESUME_TAILOR_ENABLED: 'true' }), false)
+assert.strictEqual(isTailorEnabled({ AI_GATEWAY_API_KEY: 'gw-key' }), false)
+assert.strictEqual(isTailorEnabled({ PROVN_SERVER_SECRET: '   ', RESUME_TAILOR_ENABLED: 'true' }), false)
+assert.strictEqual(isTailorEnabled({ PROVN_SERVER_SECRET: secret }), false)
+assert.strictEqual(isTailorEnabled({ PROVN_SERVER_SECRET: secret, RESUME_TAILOR_ENABLED: 'false' }), false)
+assert.strictEqual(isTailorEnabled({ PROVN_SERVER_SECRET: secret, RESUME_TAILOR_ENABLED: '1' }), false)
+assert.strictEqual(isTailorEnabled({ PROVN_SERVER_SECRET: secret, AI_GATEWAY_API_KEY: '   ' }), false)
+assert.strictEqual(isTailorEnabled({ PROVN_SERVER_SECRET: secret, RESUME_TAILOR_ENABLED: 'true' }), true)
+assert.strictEqual(isTailorEnabled({ PROVN_SERVER_SECRET: secret, AI_GATEWAY_API_KEY: 'gw-key' }), true)
+assert.strictEqual(
+  isTailorEnabled({ PROVN_SERVER_SECRET: secret, RESUME_TAILOR_ENABLED: 'true', AI_GATEWAY_API_KEY: 'gw-key' }),
+  true
+)
+console.log('  ✓ isTailorEnabled gating')
 
 const modelOutput = { headline: 'Rust engineer', summary: 'S.', highlights: [{ repo: 'ferris', reason: 'R.' }], matchedSkills: ['Rust'], gaps: [] }
 async function structuredOutput() {

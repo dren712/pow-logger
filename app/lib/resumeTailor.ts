@@ -8,6 +8,10 @@ export const JOB_POST_MIN = 80
 export const JOB_POST_MAX = 8000
 export const TAILOR_MODELS = ['google/gemini-3.1-flash-lite', 'openai/gpt-5-nano'] as const
 
+export function isTailorEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return Boolean(env.PROVN_SERVER_SECRET?.trim()) && (env.RESUME_TAILOR_ENABLED === 'true' || Boolean(env.AI_GATEWAY_API_KEY?.trim()))
+}
+
 export const tailoredResumeSchema = z.object({
   headline: z.string().describe('One line, at most 12 words, naming the role this résumé targets'),
   summary: z.string().describe('Two or three sentences linking the verified GitHub work to the job'),

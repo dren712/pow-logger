@@ -1,15 +1,21 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { connection } from 'next/server'
 import { loadBuilderProfile } from '@/app/lib/builderProfileCache'
 import { SITE, PROFILE_ERRORS, formatMonth, plural, profileSummary } from '@/app/lib/profileFormat'
 import RichText, { cleanText } from '@/app/components/builder-qa/RichText'
-import PrintButton from '@/app/components/PrintButton'
+import ResumeShareBar from '@/app/components/ResumeShareBar'
 import SiteNav from '@/app/components/SiteNav'
 import UsernameForm from '@/app/components/UsernameForm'
 import ProWaitlist from '@/app/components/ProWaitlist'
 import ResumeTailor from '@/app/components/ResumeTailor'
+import { isTailorEnabled } from '@/app/lib/resumeTailor'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 3600
+
+export async function generateStaticParams() {
+  return []
+}
 
 // Keeps the printed résumé to two pages for the most active accounts.
 const MAX_CONTRIBUTIONS = 8
@@ -30,6 +36,9 @@ export default async function ResumePage({ params }: PageProps) {
   const { username } = await params
   const result = await loadBuilderProfile(username)
   if (!result.ok) {
+    if (result.reason === 'rate_limited' || result.reason === 'unavailable') {
+      await connection()
+    }
     const err = PROFILE_ERRORS[result.reason]
     return (
       <div className="pv flex flex-1 flex-col">
@@ -70,9 +79,9 @@ export default async function ResumePage({ params }: PageProps) {
       <div className="no-print border-b border-white/5">
         <div className="mx-auto flex w-full max-w-[820px] flex-wrap items-center justify-between gap-3 px-5 py-3">
           <Link href={`/gh/${p.login}`} className="pv-muted -ml-2 rounded-md px-2 py-1.5 text-[13px] hover:text-white">← Back to profile</Link>
-          <div className="flex items-center gap-3">
-            <span className="pv-faint hidden text-[12px] sm:block">Opens the print dialog. Choose “Save as PDF”.</span>
-            <PrintButton />
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="pv-faint hidden text-[12px] md:block">Opens the print dialog. Choose “Save as PDF”.</span>
+            <ResumeShareBar username={p.login} profileUrl={profileUrl} />
           </div>
         </div>
       </div>
@@ -170,7 +179,7 @@ export default async function ResumePage({ params }: PageProps) {
         </article>
       </main>
       <div className="no-print mx-auto mb-12 flex w-full max-w-[820px] flex-col gap-6 px-5">
-        <ResumeTailor githubUsername={p.login} />
+        {isTailorEnabled() && <ResumeTailor githubUsername={p.login} />}
         <ProWaitlist source="resume" githubUsername={p.login} />
       </div>
     </div>

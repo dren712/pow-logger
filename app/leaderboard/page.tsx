@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { fetchLeaderboard } from '@/app/lib/builderLeaderboard'
 import UsernameForm from '@/app/components/UsernameForm'
+import LeaderboardFilter from '@/app/components/LeaderboardFilter'
 import SiteNav from '@/app/components/SiteNav'
-import { compact } from '@/app/lib/profileFormat'
+import SponsorBanner from '@/app/components/SponsorBanner'
 
 export const revalidate = 300
 
@@ -40,35 +41,22 @@ export default async function LeaderboardPage() {
             </p>
           </div>
         ) : (
-          <ol className="pv-card overflow-hidden">
-            {rows.map((r, i) => (
-              <li key={r.login} className="border-b border-[#1c222c] last:border-b-0">
-                <Link href={`/gh/${r.login}`} className="pv-row flex items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-5">
-                  <span className={`pv-mono w-6 shrink-0 text-right text-[13px] font-semibold tabular-nums sm:w-7 ${i < 3 ? 'text-[#f5c451]' : 'pv-faint'}`}>{i + 1}</span>
-                  {r.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.avatar_url} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 shrink-0 rounded-full bg-[#1c222c]" />
-                  ) : (
-                    <span className="h-10 w-10 shrink-0 rounded-full bg-[#1c222c]" aria-hidden="true" />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-semibold text-white">{r.name || r.login}</span>
-                    <span className="pv-muted block truncate text-[12.5px]">
-                      {[`@${r.login}`, r.top_language, `${compact(r.merged_external_prs)} merged PRs`, `${compact(r.stars)} stars`].filter(Boolean).join(' · ')}
-                    </span>
-                  </span>
-                  <span className={`pv-tier pv-tier-${r.tier} hidden shrink-0 sm:inline-flex`}>{r.tier}</span>
-                  <span className="w-9 shrink-0 text-right text-[18px] font-bold tabular-nums text-[#2ee59d]" aria-label={`Score ${r.score}`}>{r.score}</span>
-                </Link>
-              </li>
-            ))}
-          </ol>
+          <LeaderboardFilter rows={rows} />
         )}
 
-        <p className="pv-faint text-center text-[13px]">
-          Building on Solana? <Link href="/log" className="text-[#aab2c0] hover:text-white">Open the proof logger →</Link>
-        </p>
+        <div className="pv-faint flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-[13px]">
+          <Link href="/compare" className="pv-underline">Compare builders</Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/year-card" className="pv-underline">Year card</Link>
+          <span aria-hidden="true">·</span>
+          <span>
+            Building on Solana? <Link href="/log" className="pv-underline">Open the proof logger →</Link>
+          </span>
+        </div>
       </main>
+      <div className="border-t border-white/5">
+        <SponsorBanner />
+      </div>
     </div>
   )
 }

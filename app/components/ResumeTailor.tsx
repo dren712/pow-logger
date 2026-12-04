@@ -13,15 +13,35 @@ export default function ResumeTailor({ githubUsername }: { githubUsername: strin
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<TailoredResult | null>(null)
+  const [available, setAvailable] = useState<boolean | null>(null)
   const [remaining, setRemaining] = useState<number | null>(null)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
+    let active = true
     fetch('/api/resume-tailor')
-      .then((r) => r.json())
-      .then((b: { remaining?: number }) => setRemaining(typeof b.remaining === 'number' ? b.remaining : null))
-      .catch(() => setRemaining(null))
+      .then((r) => (r.ok ? r.json() : { available: false }))
+      .then((b: { remaining?: number; available?: boolean }) => {
+        if (!active) return
+        if (b.available === false) {
+          setAvailable(false)
+          setRemaining(0)
+          return
+        }
+        setAvailable(true)
+        setRemaining(typeof b.remaining === 'number' ? b.remaining : null)
+      })
+      .catch(() => {
+        if (!active) return
+        setAvailable(false)
+        setRemaining(null)
+      })
+    return () => {
+      active = false
+    }
   }, [])
+
+  if (available !== true) return null
 
   const length = jobPost.trim().length
   const exhausted = remaining === 0

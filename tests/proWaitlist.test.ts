@@ -9,6 +9,9 @@ assert.deepStrictEqual(validateWaitlistInput(input), {
 assert.deepStrictEqual(validateWaitlistInput({ email: 'a@example.co.uk', source: 'resume' }), {
   ok: true, value: { email: 'a@example.co.uk', github_username: null, source: 'resume' },
 })
+assert.deepStrictEqual(validateWaitlistInput({ email: 'hiring@acme.io', source: 'recruiter' }), {
+  ok: true, value: { email: 'hiring@acme.io', github_username: null, source: 'recruiter' },
+})
 assert.ok(validateWaitlistInput({ ...input, github_username: null }).ok)
 console.log('  ✓ normalized email, optional username and allowed sources')
 for (const email of ['', '  ', 'a@b', 'a b@example.com', 'a@@example.com', '.a@example.com', 'a.@example.com', 'a..b@example.com', 'a@-example.com', 'a@example-.com', 'a@ex_ample.com', 'a@example.com\nBcc: x@y.com', `${'a'.repeat(65)}@example.com`, 'a'.repeat(321), `a@${'a'.repeat(250)}.com`, 123, null]) {

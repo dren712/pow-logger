@@ -7,6 +7,11 @@ export const revalidate = 3600
 const STATIC_ROUTES: { path: string; priority: number; changeFrequency: 'daily' | 'weekly' | 'monthly' }[] = [
   { path: '', priority: 1, changeFrequency: 'weekly' },
   { path: '/leaderboard', priority: 0.9, changeFrequency: 'daily' },
+  { path: '/year-card', priority: 0.9, changeFrequency: 'weekly' },
+  { path: '/readme-card', priority: 0.8, changeFrequency: 'weekly' },
+  { path: '/compare', priority: 0.8, changeFrequency: 'weekly' },
+  { path: '/for-recruiters', priority: 0.8, changeFrequency: 'monthly' },
+  { path: '/sponsor', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/log', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/agent-proof', priority: 0.5, changeFrequency: 'monthly' },
   { path: '/verify', priority: 0.5, changeFrequency: 'monthly' },

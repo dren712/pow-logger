@@ -23,5 +23,10 @@ export default async function Image({ params }: { params: Promise<{ username: st
       <div style={{ display: 'flex', fontSize: 22, marginTop: 32 }}>Best month: {s.bestMonth ? `${monthName(s.bestMonth.month)} (${s.bestMonth.mergedPrs} PRs)` : '—'} · Languages: {s.languages.map(l => l.name).join(', ') || '—'}</div>
       <div style={{ display: 'flex', color: '#8a93a3', fontSize: 16, marginTop: 26 }}>{s.capped ? 'Breakdowns cover first 1,000 PRs · ' : ''}Public merged PRs · Updated daily · provn-sol.vercel.app</div>
     </div> : <div style={{ display: 'flex', fontSize: 32, marginTop: 70 }}>{result.ok || result.reason !== 'not_found' ? 'Year stats currently unavailable' : 'GitHub builder not found'}</div>}
-  </div>, size)
+  </div>, {
+    ...size,
+    headers: {
+      'Cache-Control': s ? 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400' : 'no-store',
+    },
+  })
 }

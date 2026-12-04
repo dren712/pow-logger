@@ -6,7 +6,11 @@ const COLUMNS = [
     title: 'Product',
     links: [
       { label: 'Get your profile', href: '/#start' },
+      { label: '2026 Year Card', href: '/year-card' },
+      { label: 'README Card Studio', href: '/readme-card' },
+      { label: 'Compare builders', href: '/compare' },
       { label: 'Leaderboard', href: '/leaderboard' },
+      { label: 'For recruiters', href: '/for-recruiters' },
       { label: 'Example profile', href: '/gh/torvalds' },
     ],
   },
@@ -22,6 +26,7 @@ const COLUMNS = [
   {
     title: 'More',
     links: [
+      { label: 'Sponsor PROVN', href: '/sponsor' },
       { label: 'GitHub', href: 'https://github.com/dren712/pow-logger' },
       { label: 'Solana Explorer', href: 'https://explorer.solana.com' },
       { label: 'Privacy', href: '/privacy' },
