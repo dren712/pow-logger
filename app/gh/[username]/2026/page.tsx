@@ -8,6 +8,10 @@ import { PROFILE_ERRORS, SITE } from '@/app/lib/profileFormat'
 
 export const revalidate = 3600
 
+export async function generateStaticParams() {
+  return []
+}
+
 interface Props { params: Promise<{ username: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

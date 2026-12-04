@@ -12,6 +12,10 @@ import { isTailorEnabled } from '@/app/lib/resumeTailor'
 
 export const revalidate = 3600
 
+export async function generateStaticParams() {
+  return []
+}
+
 // Keeps the printed résumé to two pages for the most active accounts.
 const MAX_CONTRIBUTIONS = 8
 
