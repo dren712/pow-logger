@@ -31,7 +31,10 @@ function readParam(value: string | string[] | undefined): string {
 
 type Winner = 'a' | 'b' | 'tie'
 
-function pickWinner(a: number, b: number): Winner {
+function pickWinner(a: number, b: number, aCapped = false, bCapped = false): Winner {
+  if (aCapped && bCapped) return 'tie'
+  if (aCapped) return a > b ? 'a' : 'tie'
+  if (bCapped) return b > a ? 'b' : 'tie'
   if (a > b) return 'a'
   if (b > a) return 'b'
   return 'tie'
@@ -42,6 +45,8 @@ interface MetricRow {
   hint: string
   aValue: number
   bValue: number
+  aCapped?: boolean
+  bCapped?: boolean
   aDisplay: string
   bDisplay: string
   aTitle: string
@@ -76,6 +81,8 @@ function buildMetrics(a: BuilderProfile, b: BuilderProfile): MetricRow[] {
       hint: 'external repositories',
       aValue: a.stats.externalRepos,
       bValue: b.stats.externalRepos,
+      aCapped: a.contributionsCapped,
+      bCapped: b.contributionsCapped,
       aDisplay: `${compact(a.stats.externalRepos)}${a.contributionsCapped ? '+' : ''}`,
       bDisplay: `${compact(b.stats.externalRepos)}${b.contributionsCapped ? '+' : ''}`,
       aTitle: `${a.stats.externalRepos.toLocaleString('en-US')}${a.contributionsCapped ? '+' : ''} projects`,
@@ -125,7 +132,7 @@ function buildMetrics(a: BuilderProfile, b: BuilderProfile): MetricRow[] {
 
   return rows.map((row) => ({
     ...row,
-    winner: pickWinner(row.aValue, row.bValue),
+    winner: pickWinner(row.aValue, row.bValue, row.aCapped, row.bCapped),
   }))
 }
 
