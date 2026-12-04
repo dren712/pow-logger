@@ -29,17 +29,7 @@ export async function POST(request: NextRequest) {
   try {
     const supabase = createClient(url, key, { auth: { persistSession: false } })
     const { error } = await supabase.from('pro_waitlist').insert(result.value)
-    if (error?.code === '23505') {
-      if (result.value.source === 'recruiter') {
-        const { error: updateError } = await supabase
-          .from('pro_waitlist')
-          .update({ source: 'recruiter' })
-          .eq('email', result.value.email)
-        if (updateError) return NextResponse.json({ error: 'Could not join right now. Please try again later.' }, { status: 502 })
-        return NextResponse.json({ message: 'You’re on the Team / Recruiter waitlist.' })
-      }
-      return NextResponse.json({ message: 'You’re already on the list.' })
-    }
+    if (error?.code === '23505') return NextResponse.json({ message: 'You’re already on the list.' })
     if (error?.code === '42P01' || error?.code === 'PGRST205') return NextResponse.json({ error: opensSoon }, { status: 503 })
     if (error) return NextResponse.json({ error: 'Could not join right now. Please try again later.' }, { status: 502 })
     const message = result.value.source === 'recruiter'
