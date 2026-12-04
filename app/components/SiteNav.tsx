@@ -18,10 +18,12 @@ export default function SiteNav({ cta = true }: { cta?: boolean }) {
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-5">
         <Logo />
         <div className="flex items-center gap-1 text-sm sm:gap-2">
-          <Link href="/leaderboard" className="rounded-md px-2.5 py-1.5 text-[#aab2c0] hover:text-white">Leaderboard</Link>
-          <Link href="/log" className="rounded-md px-2.5 py-1.5 text-[#aab2c0] hover:text-white">Logger</Link>
+          <Link href="/year-card" className="rounded-md px-2 py-1.5 text-[#aab2c0] hover:text-white sm:px-2.5">2026 Card</Link>
+          <Link href="/compare" className="rounded-md px-2 py-1.5 text-[#aab2c0] hover:text-white sm:px-2.5">Compare</Link>
+          <Link href="/leaderboard" className="rounded-md px-2 py-1.5 text-[#aab2c0] hover:text-white sm:px-2.5">Leaderboard</Link>
+          <Link href="/docs" className="hidden rounded-md px-2.5 py-1.5 text-[#aab2c0] hover:text-white sm:inline-block">Docs</Link>
           {cta && (
-            <span className="ml-1 hidden sm:block">
+            <span className="ml-1 hidden md:block">
               <Link href="/#start" className="pv-btn !px-3 !py-1.5 !text-[13px]">Get your profile</Link>
             </span>
           )}

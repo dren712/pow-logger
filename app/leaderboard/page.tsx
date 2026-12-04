@@ -4,6 +4,7 @@ import { fetchLeaderboard } from '@/app/lib/builderLeaderboard'
 import UsernameForm from '@/app/components/UsernameForm'
 import LeaderboardFilter from '@/app/components/LeaderboardFilter'
 import SiteNav from '@/app/components/SiteNav'
+import SponsorBanner from '@/app/components/SponsorBanner'
 
 export const revalidate = 300
 
@@ -53,6 +54,9 @@ export default async function LeaderboardPage() {
           </span>
         </div>
       </main>
+      <div className="border-t border-white/5">
+        <SponsorBanner />
+      </div>
     </div>
   )
 }

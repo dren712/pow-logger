@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import ScoreRing from './components/ScoreRing'
 import SiteNav from './components/SiteNav'
+import SponsorBanner from './components/SponsorBanner'
 import UsernameForm from './components/UsernameForm'
 import { fetchLeaderboard } from './lib/builderLeaderboard'
 
@@ -235,6 +236,10 @@ export default async function Home() {
             </Link>
           </div>
         </section>
+
+        <div className="mt-8 border-t border-white/5">
+          <SponsorBanner />
+        </div>
       </main>
     </div>
   )
