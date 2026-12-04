@@ -12,7 +12,7 @@ import ReadmeCard from '@/app/components/ReadmeCard'
 import ProWaitlist from '@/app/components/ProWaitlist'
 import ProfileView from '@/app/components/ProfileView'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 3600
 
 interface PageProps {
   params: Promise<{ username: string }>

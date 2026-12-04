@@ -73,7 +73,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ username
     status: result.ok ? 200 : 404,
     headers: {
       'Content-Type': 'image/svg+xml; charset=utf-8',
-      'Cache-Control': result.ok ? 'public, s-maxage=86400, stale-while-revalidate=86400' : 'no-store',
+      'Cache-Control': result.ok ? 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400' : 'no-store',
     },
   })
 }

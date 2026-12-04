@@ -9,7 +9,7 @@ import UsernameForm from '@/app/components/UsernameForm'
 import ProWaitlist from '@/app/components/ProWaitlist'
 import ResumeTailor from '@/app/components/ResumeTailor'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 3600
 
 // Keeps the printed résumé to two pages for the most active accounts.
 const MAX_CONTRIBUTIONS = 8
