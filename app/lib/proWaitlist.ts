@@ -13,6 +13,6 @@ export function validateWaitlistInput(input: unknown) {
     if (typeof body.github_username !== 'string' || !isValidGithubLogin(body.github_username)) return { ok: false, error: 'Invalid GitHub username' } as const
     github_username = body.github_username.toLowerCase()
   }
-  if (body.source !== 'profile' && body.source !== 'resume') return { ok: false, error: 'Invalid source' } as const
+  if (body.source !== 'profile' && body.source !== 'resume' && body.source !== 'recruiter') return { ok: false, error: 'Invalid source' } as const
   return { ok: true, value: { email, github_username, source: body.source } } as const
 }

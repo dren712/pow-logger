@@ -123,7 +123,7 @@ export function RecruiterWaitlist() {
       const response = await fetch('/api/pro-waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, source: 'resume' }),
+        body: JSON.stringify({ email, source: 'recruiter' }),
       })
       const body = await response.json()
       if (response.status === 503) {
@@ -133,7 +133,7 @@ export function RecruiterWaitlist() {
       } else {
         setJoined(true)
         setMessage(body.message || 'You’re on the list. We’ll reach out when Team access opens.')
-        if (response.status === 201) trackEvent('waitlist_join', { source: 'resume' })
+        if (response.status === 201) trackEvent('waitlist_join', { source: 'recruiter' })
       }
     } catch {
       setMessage('Could not connect. Please try again later.')
