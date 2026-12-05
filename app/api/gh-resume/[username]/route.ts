@@ -1,0 +1,82 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { loadBuilderProfile } from '@/app/lib/builderProfileCache'
+import { isValidGithubLogin } from '@/app/lib/githubProfile'
+import { PROFILE_ERRORS } from '@/app/lib/profileFormat'
+import {
+  parseResumeFormat,
+  resumeFilename,
+  toJsonResume,
+  toMarkdownResume,
+} from '@/app/lib/resumeExport'
+
+export const dynamic = 'force-dynamic'
+
+const CACHE_OK = 'public, s-maxage=3600, stale-while-revalidate=86400'
+const CACHE_ERROR = 'no-store'
+
+function errorStatus(reason: 'invalid' | 'not_found' | 'rate_limited' | 'unavailable'): number {
+  switch (reason) {
+    case 'invalid':
+      return 400
+    case 'not_found':
+      return 404
+    case 'rate_limited':
+      return 429
+    case 'unavailable':
+      return 503
+  }
+}
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ username: string }> }
+) {
+  const { username } = await params
+
+  if (!isValidGithubLogin(username)) {
+    return NextResponse.json(
+      { error: PROFILE_ERRORS.invalid.title },
+      { status: 400, headers: { 'Cache-Control': CACHE_ERROR } }
+    )
+  }
+
+  const format = parseResumeFormat(request.nextUrl.searchParams.get('format'))
+  if (!format) {
+    return NextResponse.json(
+      { error: 'Unsupported format. Use format=json or format=md.' },
+      { status: 400, headers: { 'Cache-Control': CACHE_ERROR } }
+    )
+  }
+
+  const result = await loadBuilderProfile(username)
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: PROFILE_ERRORS[result.reason].title },
+      { status: errorStatus(result.reason), headers: { 'Cache-Control': CACHE_ERROR } }
+    )
+  }
+
+  const downloadParam = request.nextUrl.searchParams.get('download')
+  const isDownload = downloadParam === '1' || downloadParam === 'true'
+  const filename = resumeFilename(result.profile.login, format)
+
+  const headers: Record<string, string> = {
+    'Content-Type':
+      format === 'json'
+        ? 'application/json; charset=utf-8'
+        : 'text/markdown; charset=utf-8',
+    'Cache-Control': CACHE_OK,
+    'X-Content-Type-Options': 'nosniff',
+  }
+
+  if (isDownload) {
+    headers['Content-Disposition'] = `attachment; filename="${filename}"`
+  }
+
+  const body =
+    format === 'json'
+      ? JSON.stringify(toJsonResume(result.profile), null, 2)
+      : toMarkdownResume(result.profile)
+
+  return new NextResponse(body, { status: 200, headers })
+}
