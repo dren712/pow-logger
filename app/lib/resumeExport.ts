@@ -190,14 +190,13 @@ export function toJsonResume(profile: BuilderProfile): JsonResume {
 
   const contributionProjects: JsonResumeProject[] = profile.contributions.map((c) => {
     const entity = c.repo.split('/')[0] || c.repo
-    const endDate = toIsoDate(c.latest[0]?.mergedAt)
     const highlights = c.latest.map((pr) => {
       const title = cleanPlainText(pr.title) || 'Merged pull request'
       const month = formatMonth(pr.mergedAt)
       return month ? `${title} (${month}) — ${pr.url}` : `${title} — ${pr.url}`
     })
 
-    const project: JsonResumeProject = {
+    return {
       name: c.repo,
       description: `Open-source contributions (${plural(c.mergedPrs, 'merged pull request')})`,
       highlights,
@@ -206,8 +205,6 @@ export function toJsonResume(profile: BuilderProfile): JsonResume {
       entity,
       type: 'open-source',
     }
-    if (endDate) project.endDate = endDate
-    return project
   })
 
   const ownProjects: JsonResumeProject[] = profile.topRepos.map((r) => {
@@ -216,7 +213,6 @@ export function toJsonResume(profile: BuilderProfile): JsonResume {
     if (r.stars > 0) highlights.push(plural(r.stars, 'GitHub star'))
     if (r.forks > 0) highlights.push(plural(r.forks, 'fork'))
     if (r.language) highlights.push(`Primary language: ${r.language}`)
-    const endDate = toIsoDate(r.pushedAt)
 
     const project: JsonResumeProject = {
       name: r.name,
@@ -228,7 +224,6 @@ export function toJsonResume(profile: BuilderProfile): JsonResume {
       type: 'repository',
     }
     if (r.language) project.keywords = [r.language]
-    if (endDate) project.endDate = endDate
     return project
   })
 
