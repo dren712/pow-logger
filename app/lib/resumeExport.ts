@@ -65,6 +65,7 @@ export interface JsonResumeMeta {
     tier: string
     githubId: number
     generatedAt: string
+    contributionsCapped: boolean
     stats: BuilderProfile['stats']
   }
 }
@@ -262,6 +263,7 @@ export function toJsonResume(profile: BuilderProfile): JsonResume {
         tier: profile.tier,
         githubId: profile.githubId,
         generatedAt: profile.generatedAt,
+        contributionsCapped: profile.contributionsCapped,
         stats: { ...profile.stats },
       },
     },

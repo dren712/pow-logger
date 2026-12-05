@@ -97,6 +97,7 @@ export async function GET(
       score: p.score,
       tier: p.tier,
       stats: p.stats,
+      contributionsCapped: p.contributionsCapped,
       languages: p.languages,
       fingerprint: p.fingerprint,
       profileUrl: `${SITE}/gh/${encodedLogin}`,

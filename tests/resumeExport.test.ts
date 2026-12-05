@@ -262,6 +262,8 @@ assert.ok(hostileMd.includes('Additional merged pull requests are listed at'), '
 
 const hostileJson = toJsonResume(hostileProfile)
 assert.strictEqual(hostileJson.basics.url, `${SITE}/gh/minimal-dev`, 'unsafe website falls back to profile URL')
+assert.strictEqual(hostileJson.meta.provn.contributionsCapped, true)
+assert.strictEqual(jsonResume.meta.provn.contributionsCapped, false)
 console.log('  ✓ escaping and URL sanitization block Markdown/HTML injection')
 
 // 5. Format parsing & filename sanitization
