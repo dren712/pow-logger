@@ -4,6 +4,7 @@ import { connection } from 'next/server'
 import { loadBuilderProfile } from '@/app/lib/builderProfileCache'
 import { SITE, PROFILE_ERRORS, formatMonth, plural, profileSummary } from '@/app/lib/profileFormat'
 import RichText, { cleanText } from '@/app/components/builder-qa/RichText'
+import ResumeExportMenu from '@/app/components/ResumeExportMenu'
 import ResumeShareBar from '@/app/components/ResumeShareBar'
 import SiteNav from '@/app/components/SiteNav'
 import UsernameForm from '@/app/components/UsernameForm'
@@ -83,6 +84,10 @@ export default async function ResumePage({ params }: PageProps) {
             <span className="pv-faint hidden text-[12px] md:block">Opens the print dialog. Choose “Save as PDF”.</span>
             <ResumeShareBar username={p.login} profileUrl={profileUrl} />
           </div>
+        </div>
+        <div className="mx-auto flex w-full max-w-[820px] flex-wrap items-center justify-between gap-2 border-t border-white/5 px-5 py-2.5">
+          <span className="pv-faint text-[12px]">Export structured résumé</span>
+          <ResumeExportMenu username={p.login} />
         </div>
       </div>
 

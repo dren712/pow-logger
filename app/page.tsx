@@ -146,6 +146,12 @@ export default async function Home() {
               </Link>
             ))}
           </div>
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+            <span className="pv-faint">More free tools:</span>
+            <Link href="/embed" className="pv-underline">Portfolio embed</Link>
+            <Link href="/repo" className="pv-underline">Repo spotlight</Link>
+            <Link href="/methodology" className="pv-underline">How scoring works</Link>
+          </div>
         </section>
 
         <section className="mx-auto w-full max-w-5xl px-5 py-12">

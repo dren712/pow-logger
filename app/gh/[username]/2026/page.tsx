@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import SiteNav from '@/app/components/SiteNav'
+import YearCardStudio from '@/app/components/YearCardStudio'
 import YearShareLinks from '@/app/components/YearShareLinks'
 import { loadYearStats } from '@/app/lib/yearStatsCache'
 import { monthName } from '@/app/lib/yearStats'
@@ -54,6 +55,19 @@ export default async function YearPage({ params }: Props) {
           <YearShareLinks url={url} />
         </> : <div className="mt-8"><h2 className="pv-h2">{PROFILE_ERRORS[result.ok ? 'unavailable' : result.reason].title}</h2><p className="pv-muted mt-3">{PROFILE_ERRORS[result.ok ? 'unavailable' : result.reason].body}</p></div>}
       </article>
+      {stats && (
+        <YearCardStudio
+          username={username}
+          year={2026}
+          total={stats.total}
+          repos={stats.repos}
+          capped={stats.capped}
+          tier={stats.tier}
+          bestMonth={stats.bestMonth}
+          languages={stats.languages}
+          cardUrl={url}
+        />
+      )}
     </main>
   </div>
 }

@@ -161,17 +161,46 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       const title = `${nameA} vs ${nameB} — ${a.score} vs ${b.score} — PROVN`
       const description = `Head-to-head GitHub proof of work: @${a.login} (${a.score}/100, ${compact(a.stats.mergedExternalPrs)} merged PRs, ${compact(a.stats.stars)} stars) vs @${b.login} (${b.score}/100, ${compact(b.stats.mergedExternalPrs)} merged PRs, ${compact(b.stats.stars)} stars).`
       const url = `${SITE}/compare?${new URLSearchParams({ a: a.login, b: b.login }).toString()}`
+      const ogImageUrl = `${SITE}/api/compare-card?a=${encodeURIComponent(a.login)}&b=${encodeURIComponent(b.login)}`
       return {
         title,
         description,
-        openGraph: { title, description, url, siteName: 'PROVN', type: 'website' },
-        twitter: { card: 'summary_large_image', title, description },
+        openGraph: {
+          title,
+          description,
+          url,
+          siteName: 'PROVN',
+          type: 'website',
+          images: [{ url: ogImageUrl, width: 1200, height: 630, alt: `${nameA} vs ${nameB} on PROVN` }],
+        },
+        twitter: {
+          card: 'summary_large_image',
+          title,
+          description,
+          images: [ogImageUrl],
+        },
       }
     }
 
+    const fallbackTitle = `@${rawA} vs @${rawB} — Compare builders — PROVN`
+    const fallbackDescription = `Compare @${rawA} and @${rawB} side by side using verified public GitHub data.`
+    const fallbackOgImageUrl = `${SITE}/api/compare-card?a=${encodeURIComponent(rawA)}&b=${encodeURIComponent(rawB)}`
     return {
-      title: `@${rawA} vs @${rawB} — Compare builders — PROVN`,
-      description: `Compare @${rawA} and @${rawB} side by side using verified public GitHub data.`,
+      title: fallbackTitle,
+      description: fallbackDescription,
+      openGraph: {
+        title: fallbackTitle,
+        description: fallbackDescription,
+        siteName: 'PROVN',
+        type: 'website',
+        images: [{ url: fallbackOgImageUrl, width: 1200, height: 630, alt: `@${rawA} vs @${rawB} on PROVN` }],
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title: fallbackTitle,
+        description: fallbackDescription,
+        images: [fallbackOgImageUrl],
+      },
     }
   }
 
