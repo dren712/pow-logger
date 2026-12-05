@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import MobileNavMenu from './MobileNavMenu'
 
 export function Logo() {
   return (
@@ -17,17 +18,20 @@ export default function SiteNav({ cta = true }: { cta?: boolean }) {
     <nav className="no-print sticky top-0 z-30 border-b border-white/5 bg-[#060709]/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-5">
         <Logo />
-        <div className="flex items-center gap-1 text-sm sm:gap-2">
-          <Link href="/year-card" className="rounded-md px-2 py-1.5 text-[#aab2c0] hover:text-white sm:px-2.5">2026 Card</Link>
-          <Link href="/compare" className="rounded-md px-2 py-1.5 text-[#aab2c0] hover:text-white sm:px-2.5">Compare</Link>
-          <Link href="/leaderboard" className="rounded-md px-2 py-1.5 text-[#aab2c0] hover:text-white sm:px-2.5">Leaderboard</Link>
-          <Link href="/docs" className="hidden rounded-md px-2.5 py-1.5 text-[#aab2c0] hover:text-white sm:inline-block">Docs</Link>
+        <div className="hidden items-center gap-1 text-sm md:flex lg:gap-1.5">
+          <Link href="/year-card" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-[#aab2c0] hover:text-white">2026 Card</Link>
+          <Link href="/compare" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-[#aab2c0] hover:text-white">Compare</Link>
+          <Link href="/leaderboard" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-[#aab2c0] hover:text-white">Leaderboard</Link>
+          <Link href="/log" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-[#aab2c0] hover:text-white">Logger</Link>
+          <Link href="/pricing" className="whitespace-nowrap rounded-md px-2.5 py-1.5 text-[#aab2c0] hover:text-white">Pricing</Link>
+          <Link href="/docs" className="hidden whitespace-nowrap rounded-md px-2.5 py-1.5 text-[#aab2c0] hover:text-white lg:inline-block">Docs</Link>
           {cta && (
-            <span className="ml-1 hidden md:block">
-              <Link href="/#start" className="pv-btn !px-3 !py-1.5 !text-[13px]">Get your profile</Link>
+            <span className="ml-1.5">
+              <Link href="/#start" className="pv-btn whitespace-nowrap !px-3 !py-1.5 !text-[13px]">Get your profile</Link>
             </span>
           )}
         </div>
+        <MobileNavMenu cta={cta} />
       </div>
     </nav>
   )
