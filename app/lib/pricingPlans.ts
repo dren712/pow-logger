@@ -1,5 +1,7 @@
 export type PricingCurrency = 'USD' | 'INR'
 
+export type BillingInterval = 'monthly' | 'annual'
+
 export type PricingPlanId = 'free' | 'pro' | 'job-hunt-pass' | 'teams'
 
 export type PricingPlanAvailability = 'available' | 'early-access'
@@ -13,7 +15,20 @@ export interface CurrencyPrice {
   cadence: string
   annualAmount?: number
   annualDisplay?: string
+  annualCadence?: string
+  annualMonthlyEquivalent?: string
   sublabel: string
+  annualSublabel?: string
+}
+
+export interface ResolvedPlanPrice {
+  currency: PricingCurrency
+  interval: BillingInterval
+  amount: number
+  display: string
+  cadence: string
+  sublabel: string
+  savingsPercent: number | null
 }
 
 export interface PricingPlan {
@@ -41,12 +56,31 @@ export const PRICING_CURRENCIES: readonly {
   code: PricingCurrency
   label: string
   shortLabel: string
+  symbol: string
 }[] = [
-  { code: 'USD', label: 'Global (USD)', shortLabel: 'USD' },
-  { code: 'INR', label: 'India (INR)', shortLabel: 'INR' },
+  { code: 'USD', label: 'Global (USD)', shortLabel: 'USD', symbol: '$' },
+  { code: 'INR', label: 'India (INR)', shortLabel: 'INR', symbol: '₹' },
+] as const
+
+export const BILLING_INTERVALS: readonly {
+  id: BillingInterval
+  label: string
+  badge?: string
+}[] = [
+  { id: 'monthly', label: 'Monthly' },
+  { id: 'annual', label: 'Annual', badge: 'Save up to 50%' },
 ] as const
 
 export const EARLY_ACCESS_LABEL = 'Early Access — join waitlist (no charge today)'
+
+export function computeAnnualSavingsPercent(monthlyAmount: number, annualTotalAmount: number): number {
+  if (!Number.isFinite(monthlyAmount) || !Number.isFinite(annualTotalAmount) || monthlyAmount <= 0) {
+    return 0
+  }
+  const fullYear = monthlyAmount * 12
+  if (annualTotalAmount >= fullYear) return 0
+  return Math.round(((fullYear - annualTotalAmount) / fullYear) * 100)
+}
 
 export const PRICING_PLANS: readonly PricingPlan[] = [
   {
@@ -98,17 +132,23 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
         display: '$9',
         cadence: '/mo',
         annualAmount: 59,
-        annualDisplay: '$59/yr',
-        sublabel: 'or $59/yr (save 45%)',
+        annualDisplay: '$59',
+        annualCadence: '/yr',
+        annualMonthlyEquivalent: '$4.92/mo',
+        sublabel: 'or $59/yr (~$4.92/mo · save 45%)',
+        annualSublabel: 'Billed annually (~$4.92/mo · save 45% vs monthly)',
       },
       INR: {
         currency: 'INR',
-        amount: 899,
-        display: '₹899',
-        cadence: '/yr',
-        annualAmount: 899,
-        annualDisplay: '₹899/yr',
-        sublabel: 'India annual pricing · ~₹75/mo',
+        amount: 249,
+        display: '₹249',
+        cadence: '/mo',
+        annualAmount: 1499,
+        annualDisplay: '₹1,499',
+        annualCadence: '/yr',
+        annualMonthlyEquivalent: '₹125/mo',
+        sublabel: 'or ₹1,499/yr (~₹125/mo · save 50%)',
+        annualSublabel: 'Billed annually (~₹125/mo · save 50% vs monthly · UPI supported)',
       },
     },
     features: [
@@ -124,8 +164,8 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
   },
   {
     id: 'job-hunt-pass',
-    name: '30-Day Job-Hunt Pass',
-    tagline: 'Full Pro access for an active interview cycle — pay once, never forget to cancel.',
+    name: '60-Day Job-Hunt Pass',
+    tagline: 'Full Pro access for a complete interview cycle — pay once, never forget to cancel.',
     badge: 'No subscription',
     availability: 'early-access',
     earlyAccessBadge: EARLY_ACCESS_LABEL,
@@ -135,21 +175,21 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
         amount: 15,
         display: '$15',
         cadence: 'one-time',
-        sublabel: '30 days of full Pro · no auto-renewal',
+        sublabel: '60 days of full Pro ($7.50/mo · save 17% vs 2× monthly)',
       },
       INR: {
         currency: 'INR',
-        amount: 149,
-        display: '₹149',
+        amount: 399,
+        display: '₹399',
         cadence: 'one-time',
-        sublabel: '30 days of full Pro · no auto-renewal',
+        sublabel: '60 days of full Pro (~₹200/mo · save 20% vs 2× monthly · UPI)',
       },
     },
     features: [
-      'Full Pro access for 30 consecutive days',
+      'Full Pro access for 60 consecutive days',
       'AI résumé tailoring for every role you apply to',
       'All résumé templates & clean branding removal',
-      'Profile analytics during your job search',
+      'Profile analytics during your entire job search',
       'One-time payment — zero recurring charges',
     ],
     ctaLabel: 'Join Pass waitlist',
@@ -168,14 +208,24 @@ export const PRICING_PLANS: readonly PricingPlan[] = [
         amount: 49,
         display: '$49',
         cadence: '/seat/mo',
-        sublabel: 'Single candidate lookups are free today',
+        annualAmount: 468,
+        annualDisplay: '$39',
+        annualCadence: '/seat/mo',
+        annualMonthlyEquivalent: '$39/seat/mo',
+        sublabel: 'or $39/seat/mo billed annually ($468/seat/yr · save 20%)',
+        annualSublabel: 'Billed annually at $468/seat/yr (save 20%) · single lookups free',
       },
       INR: {
         currency: 'INR',
-        amount: 49,
-        display: '$49',
+        amount: 1499,
+        display: '₹1,499',
         cadence: '/seat/mo',
-        sublabel: 'Billed in USD globally · GST/INR invoicing on request',
+        annualAmount: 14388,
+        annualDisplay: '₹1,199',
+        annualCadence: '/seat/mo',
+        annualMonthlyEquivalent: '₹1,199/seat/mo',
+        sublabel: 'or ₹1,199/seat/mo billed annually (₹14,388/seat/yr · GST invoice ready)',
+        annualSublabel: 'Billed annually at ₹14,388/seat/yr (save 20%) · GST invoice ready',
       },
     },
     features: [
@@ -195,7 +245,7 @@ export const PRICING_FAQS: readonly PricingFaqItem[] = [
     id: 'billing',
     question: 'Will I be charged today if I join a paid plan?',
     answer:
-      'No. Pro, the 30-Day Job-Hunt Pass, and Teams & Recruiters are currently in Early Access. Joining the waitlist reserves launch access and locks in early-bird updates with zero payment or commitment today. When billing opens, the 30-Day Job-Hunt Pass will be a single one-time charge with no auto-renewal.',
+      'No. Pro, the 60-Day Job-Hunt Pass, and Teams & Recruiters are currently in Early Access. Joining the waitlist reserves launch access and locks in early-bird updates with zero payment or commitment today. When billing opens, the 60-Day Job-Hunt Pass will be a single one-time charge with no auto-renewal.',
   },
   {
     id: 'free-tier',
@@ -221,12 +271,51 @@ export function getPlanPrice(plan: PricingPlan, currency: PricingCurrency): Curr
   return plan.prices[currency]
 }
 
+export function resolvePlanPrice(
+  plan: PricingPlan,
+  currency: PricingCurrency,
+  interval: BillingInterval = 'monthly',
+): ResolvedPlanPrice {
+  const price = getPlanPrice(plan, currency)
+  const hasAnnual =
+    interval === 'annual' &&
+    price.annualAmount !== undefined &&
+    price.annualDisplay !== undefined &&
+    price.annualCadence !== undefined
+
+  if (hasAnnual) {
+    return {
+      currency,
+      interval: 'annual',
+      amount: price.annualAmount!,
+      display: price.annualDisplay!,
+      cadence: price.annualCadence!,
+      sublabel: price.annualSublabel ?? price.sublabel,
+      savingsPercent: computeAnnualSavingsPercent(price.amount, price.annualAmount!),
+    }
+  }
+
+  return {
+    currency,
+    interval,
+    amount: price.amount,
+    display: price.display,
+    cadence: price.cadence,
+    sublabel: price.sublabel,
+    savingsPercent: null,
+  }
+}
+
 export function getPlanById(id: PricingPlanId): PricingPlan | undefined {
   return PRICING_PLANS.find((plan) => plan.id === id)
 }
 
-export function formatPlanHeadlinePrice(plan: PricingPlan, currency: PricingCurrency): string {
-  const price = getPlanPrice(plan, currency)
+export function formatPlanHeadlinePrice(
+  plan: PricingPlan,
+  currency: PricingCurrency,
+  interval: BillingInterval = 'monthly',
+): string {
+  const price = resolvePlanPrice(plan, currency, interval)
   if (price.cadence.startsWith('/')) {
     return `${price.display}${price.cadence}`
   }

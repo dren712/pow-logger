@@ -42,7 +42,7 @@ export default function ProWaitlist({ source, githubUsername }: { source: 'profi
     <ul className="pv-muted my-4 list-disc space-y-2 pl-5 text-sm">
       <li>AI résumé tailored to a job post</li><li>Multiple résumé versions</li><li>No PROVN branding</li><li>Custom domain</li><li>Profile analytics</li>
     </ul>
-    <p className="text-sm text-white">Planned pricing: $9/mo or $59/yr</p>
+    <p className="text-sm text-white">Planned pricing: $9/mo or $59/yr · India ₹249/mo or ₹1,499/yr</p>
     <p className="pv-muted mt-2 text-sm">Join for a launch update. No payment, no commitment.</p>
     <form onSubmit={submit} className="mt-5">
       <label htmlFor={emailId} className="pv-muted text-sm">Email address</label>
