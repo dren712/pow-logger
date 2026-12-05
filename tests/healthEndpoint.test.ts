@@ -134,7 +134,7 @@ async function run() {
       NEXT_PUBLIC_SUPABASE_URL: 'https://dummy-test.supabase.co',
       NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-test-key',
       PROVN_DISABLE_IMAGE_GEN: 'true',
-      PROVN_DISABLE_REPO_SPOTLIGHT: '1',
+      PROVN_DISABLE_REPO_SPOTLIGHT: 'true',
     },
     async () => {
       const res = await GET()

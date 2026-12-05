@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getGithubPoolStatus, type GithubPoolStatus } from '@/app/lib/githubClient'
 import { isTailorEnabled } from '@/app/lib/resumeTailor'
-import { getCircuitStates, type CircuitStatesSnapshot } from '@/app/lib/systemGuard'
+import { getCircuitStates, getSystemFlags, type CircuitStatesSnapshot } from '@/app/lib/systemGuard'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,12 +35,6 @@ const PLACEHOLDER_SECRETS = new Set([
   'your-anon-public-key',
   'your-service-role-secret-key',
 ])
-
-function isTruthyFlag(value: string | undefined): boolean {
-  if (!value) return false
-  const normalized = value.trim().toLowerCase()
-  return normalized === 'true' || normalized === '1' || normalized === 'yes' || normalized === 'on'
-}
 
 function hasConfiguredSecret(value: string | undefined): boolean {
   const trimmed = value?.trim()
@@ -84,9 +78,7 @@ function buildHealthSnapshot(env: NodeJS.ProcessEnv): { payload: HealthPayload; 
   const supabaseConfigured = hasConfiguredSupabase(env)
   const aiTailorEnabled = isTailorEnabled(env)
 
-  const disableImageGen = isTruthyFlag(env.PROVN_DISABLE_IMAGE_GEN)
-  const disablePublicApi = isTruthyFlag(env.PROVN_DISABLE_PUBLIC_API)
-  const disableRepoSpotlight = isTruthyFlag(env.PROVN_DISABLE_REPO_SPOTLIGHT)
+  const { disableImageGen, disablePublicApi, disableRepoSpotlight } = getSystemFlags(env)
 
   const allKillSwitchesActive = disableImageGen && disablePublicApi && disableRepoSpotlight
   const anyKillSwitchActive = disableImageGen || disablePublicApi || disableRepoSpotlight
