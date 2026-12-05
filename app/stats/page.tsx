@@ -61,7 +61,7 @@ export default async function PublicStatsPage() {
       value: compact(stats.totalMergedPrs),
       sub:
         stats.totalExternalRepos > 0
-          ? `Across ${plural(stats.totalExternalRepos, 'external repo')}`
+          ? `${stats.totalExternalRepos.toLocaleString('en-US')} cumulative builder-repo links`
           : 'Merged into other maintainers’ repos',
     },
     {
