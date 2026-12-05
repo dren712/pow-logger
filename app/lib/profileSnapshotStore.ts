@@ -77,15 +77,22 @@ export function evaluateSnapshotFreshness(
   return nowMs < staleDeadlineMs ? 'stale' : 'expired'
 }
 
+const PRUNE_INTERVAL_MS = 10 * 60 * 1000
+let lastPruneAtMs = 0
+
 function getServiceClient(): SupabaseClient | null {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
   if (!serviceKey || !isConfiguredSupabaseUrl(supabaseUrl)) {
     return null
   }
-  return createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false },
-  })
+  try {
+    return createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false },
+    })
+  } catch {
+    return null
+  }
 }
 
 function normalizeCacheKey(key: string): string | null {
@@ -195,6 +202,22 @@ export async function writeProfileSnapshot<T>(
       if (isMissingSnapshotTableError(error)) return false
       return false
     }
+
+    // Opportunistically prune rows past the 7-day stale window at most once per 10 minutes
+    // so expired snapshots release Supabase Free storage automatically.
+    if (nowMs - lastPruneAtMs >= PRUNE_INTERVAL_MS) {
+      lastPruneAtMs = nowMs
+      const pruneBeforeIso = new Date(nowMs - DEFAULT_MAX_STALE_SECONDS * 1000).toISOString()
+      void supabase
+        .from(SNAPSHOT_TABLE)
+        .delete()
+        .lt('expires_at', pruneBeforeIso)
+        .then(
+          () => undefined,
+          () => undefined
+        )
+    }
+
     return true
   } catch {
     return false
