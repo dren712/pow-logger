@@ -117,9 +117,19 @@ export default function RecruiterLookup() {
   )
 }
 
-export function RecruiterWaitlist({ currency = 'USD' }: { currency?: 'USD' | 'INR' } = {}) {
+export function RecruiterWaitlist({
+  currency = 'USD',
+  interval = 'monthly',
+}: { currency?: 'USD' | 'INR'; interval?: 'monthly' | 'annual' } = {}) {
   const emailId = useId()
-  const seatPrice = currency === 'INR' ? '₹1,499/seat/mo' : '$49/seat/mo'
+  const seatPrice =
+    currency === 'INR'
+      ? interval === 'annual'
+        ? '₹1,199/seat/mo (billed annually)'
+        : '₹1,499/seat/mo'
+      : interval === 'annual'
+        ? '$39/seat/mo (billed annually)'
+        : '$49/seat/mo'
   const [email, setEmail] = useState('')
   const [pending, setPending] = useState(false)
   const [joined, setJoined] = useState(false)

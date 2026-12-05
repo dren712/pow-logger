@@ -366,7 +366,7 @@ export default function PricingToggle() {
         </section>
 
         <div ref={recruiterSectionRef} id="team-waitlist" className="flex flex-col gap-3">
-          <RecruiterWaitlist currency={currency} />
+          <RecruiterWaitlist currency={currency} interval={interval} />
           <p className="pv-faint px-1 text-[13px]">
             Hiring today?{' '}
             <Link href="/for-recruiters" className="pv-underline">
