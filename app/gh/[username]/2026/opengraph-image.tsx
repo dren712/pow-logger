@@ -1,12 +1,19 @@
 import { ImageResponse } from 'next/og'
 import { loadYearStats } from '@/app/lib/yearStatsCache'
 import { monthName } from '@/app/lib/yearStats'
+import { getSystemFlags } from '@/app/lib/systemGuard'
 
 export const alt = '2026 in merged PRs — PROVN'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
 export default async function Image({ params }: { params: Promise<{ username: string }> }) {
+  if (getSystemFlags().disableImageGen) {
+    return new Response('Image generation temporarily disabled', {
+      status: 503,
+      headers: { 'Cache-Control': 'no-store' },
+    })
+  }
   const { username } = await params
   const result = await loadYearStats(username, 2026)
   const s = result.ok ? result.stats : null

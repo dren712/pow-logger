@@ -1,5 +1,12 @@
 import { createHash } from 'crypto'
 import { canonicalize } from './agent/canonicalize'
+import { githubFetchJson } from './githubClient'
+import {
+  canCallUpstream,
+  recordUpstreamRateLimit,
+  recordUpstreamSuccess,
+  type UpstreamService,
+} from './systemGuard'
 
 const GITHUB_API = 'https://api.github.com'
 export const PROFILE_REVALIDATE_SECONDS = 60 * 60 * 24
@@ -229,12 +236,35 @@ export function normalizeWebsite(blog: string | null): string | null {
 }
 
 export async function githubGet(path: string): Promise<Response> {
-  const headers: Record<string, string> = {
-    Accept: 'application/vnd.github+json',
-    'User-Agent': 'PROVN-Builder-Profile',
+  const service: UpstreamService = path.startsWith('/search/') ? 'github-search' : 'github-rest'
+  const allowance = canCallUpstream(service)
+  if (!allowance.allowed) {
+    return new Response(null, {
+      status: 429,
+      headers: { 'Retry-After': String(allowance.retryAfterSeconds) },
+    })
   }
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
-  return fetch(`${GITHUB_API}${path}`, { headers, cache: 'no-store' })
+
+  const res = await githubFetchJson(path, {
+    headers: { 'User-Agent': 'PROVN-Builder-Profile' },
+  })
+
+  if (res.rateLimited || res.status === 403 || res.status === 429) {
+    recordUpstreamRateLimit(service, res.resetAt ?? undefined)
+  } else if (res.ok) {
+    recordUpstreamSuccess(service)
+  }
+
+  if (res.status === 0) {
+    return new Response(null, { status: 503 })
+  }
+  if (res.status === 204) {
+    return new Response(null, { status: 204 })
+  }
+  return new Response(res.data !== null ? JSON.stringify(res.data) : null, {
+    status: res.status,
+    headers: { 'Content-Type': 'application/json' },
+  })
 }
 
 type FetchFailure = 'rate_limited' | 'unavailable'

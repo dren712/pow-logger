@@ -1,16 +1,7 @@
 import type { MetadataRoute } from 'next'
+import { buildRobotsConfig } from './lib/crawlerPolicy'
 import { SITE } from './lib/profileFormat'
 
 export default function robots(): MetadataRoute.Robots {
-  return {
-    rules: [
-      {
-        userAgent: '*',
-        allow: ['/', '/api/gh-badge/'],
-        disallow: ['/api/', '/admin'],
-      },
-    ],
-    sitemap: `${SITE}/sitemap.xml`,
-    host: SITE,
-  }
+  return buildRobotsConfig(SITE)
 }

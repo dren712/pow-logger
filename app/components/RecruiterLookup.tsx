@@ -3,6 +3,7 @@
 import { useId, useState, useTransition, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import ProGateCard from '@/app/components/ProGateCard'
 import { trackEvent } from '@/app/lib/analytics'
 
 const GITHUB_LOGIN_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/
@@ -44,66 +45,75 @@ export default function RecruiterLookup() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-2xl" noValidate>
-      <label htmlFor={inputId} className="sr-only">
-        Candidate GitHub username or URL
-      </label>
-      <div className="flex flex-col gap-2.5 sm:flex-row">
-        <div className="relative flex-1">
-          <input
-            id={inputId}
-            type="text"
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value)
-              if (error) setError('')
-            }}
-            name="candidate"
-            placeholder="Paste GitHub username or https://github.com/username"
-            enterKeyHint="go"
-            autoCorrect="off"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${inputId}-error` : undefined}
-            className="pv-input !pl-3.5"
-          />
+    <div className="w-full max-w-2xl">
+      <form onSubmit={handleSubmit} className="w-full" noValidate>
+        <label htmlFor={inputId} className="sr-only">
+          Candidate GitHub username or URL
+        </label>
+        <div className="flex flex-col gap-2.5 sm:flex-row">
+          <div className="relative flex-1">
+            <input
+              id={inputId}
+              type="text"
+              value={value}
+              onChange={(event) => {
+                setValue(event.target.value)
+                if (error) setError('')
+              }}
+              name="candidate"
+              placeholder="Paste GitHub username or https://github.com/username"
+              enterKeyHint="go"
+              autoCorrect="off"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${inputId}-error` : undefined}
+              className="pv-input !pl-3.5"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={loading}
+              aria-busy={(loading && target === 'profile') || undefined}
+              className="pv-btn flex-1 sm:flex-none"
+            >
+              {loading && target === 'profile' && <span className="pv-spinner" aria-hidden="true" />}
+              {loading && target === 'profile' ? 'Loading…' : 'View profile'}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('resume')}
+              disabled={loading}
+              aria-busy={(loading && target === 'resume') || undefined}
+              className="pv-btn-ghost flex-1 sm:flex-none"
+            >
+              {loading && target === 'resume' && <span className="pv-spinner pv-spinner-light" aria-hidden="true" />}
+              {loading && target === 'resume' ? 'Opening…' : 'Verified résumé'}
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="submit"
-            disabled={loading}
-            aria-busy={(loading && target === 'profile') || undefined}
-            className="pv-btn flex-1 sm:flex-none"
-          >
-            {loading && target === 'profile' && <span className="pv-spinner" aria-hidden="true" />}
-            {loading && target === 'profile' ? 'Loading…' : 'View profile'}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateTo('resume')}
-            disabled={loading}
-            aria-busy={(loading && target === 'resume') || undefined}
-            className="pv-btn-ghost flex-1 sm:flex-none"
-          >
-            {loading && target === 'resume' && <span className="pv-spinner pv-spinner-light" aria-hidden="true" />}
-            {loading && target === 'resume' ? 'Opening…' : 'Verified résumé'}
-          </button>
-        </div>
-      </div>
 
-      {isUrlInput && !error && (
-        <p className="pv-mono pv-faint mt-2 text-left text-[12px]">
-          Detected handle: <span className="text-[#c3cad6]">@{parsedLogin}</span>
-        </p>
-      )}
-      {error && (
-        <p id={`${inputId}-error`} role="alert" className="mt-2 text-left text-[13px] text-[#f5c451]">
-          {error}
-        </p>
-      )}
-    </form>
+        {isUrlInput && !error && (
+          <p className="pv-mono pv-faint mt-2 text-left text-[12px]">
+            Detected handle: <span className="text-[#c3cad6]">@{parsedLogin}</span>
+          </p>
+        )}
+        {error && (
+          <p id={`${inputId}-error`} role="alert" className="mt-2 text-left text-[13px] text-[#f5c451]">
+            {error}
+          </p>
+        )}
+      </form>
+
+      <ProGateCard
+        feature="recruiter_bulk"
+        title="Bulk CSV candidate verification & ATS export"
+        compact
+        className="mt-6 text-left"
+      />
+    </div>
   )
 }
 

@@ -1,16 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { gatekeepApiRequest } from '@/app/lib/apiGatekeeper'
+import {
+  buildConditionalHeaders,
+  CACHE_HEADERS,
+  computeWeakEtag,
+  matchesIfNoneMatch,
+} from '@/app/lib/cachePolicy'
 import { isValidGithubLogin } from '@/app/lib/githubProfile'
 import { loadBuilderProfile } from '@/app/lib/builderProfileCache'
 import { SITE } from '@/app/lib/profileFormat'
+import { getSystemFlags } from '@/app/lib/systemGuard'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, If-None-Match',
 }
 
-const SUCCESS_CACHE_CONTROL = 'public, s-maxage=3600, stale-while-revalidate=86400'
-const ERROR_CACHE_CONTROL = 'no-store'
+const SUCCESS_CACHE_CONTROL = CACHE_HEADERS.publicApi
+const ERROR_CACHE_CONTROL = CACHE_HEADERS.noStore
 
 export async function OPTIONS() {
   return new NextResponse(null, {
@@ -23,9 +31,43 @@ export async function OPTIONS() {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ username: string }> }
 ) {
+  if (getSystemFlags().disablePublicApi) {
+    return NextResponse.json(
+      {
+        error: 'public_api_disabled',
+        message: 'Public Builder API is temporarily disabled.',
+      },
+      {
+        status: 503,
+        headers: {
+          ...CORS_HEADERS,
+          'Cache-Control': ERROR_CACHE_CONTROL,
+        },
+      }
+    )
+  }
+
+  const gate = gatekeepApiRequest(request.headers, 'public_api')
+  if (!gate.allowed) {
+    return NextResponse.json(
+      {
+        error: gate.status === 403 ? 'forbidden' : 'rate_limited',
+        message: gate.reason,
+      },
+      {
+        status: gate.status,
+        headers: {
+          ...CORS_HEADERS,
+          'Cache-Control': ERROR_CACHE_CONTROL,
+          ...(gate.retryAfterSeconds > 0 ? { 'Retry-After': String(gate.retryAfterSeconds) } : {}),
+        },
+      }
+    )
+  }
+
   const { username } = await params
   const login = username.trim()
 
@@ -90,26 +132,28 @@ export async function GET(
   const p = result.profile
   const encodedLogin = encodeURIComponent(p.login)
 
-  return NextResponse.json(
-    {
-      login: p.login,
-      name: p.name,
-      score: p.score,
-      tier: p.tier,
-      stats: p.stats,
-      contributionsCapped: p.contributionsCapped,
-      languages: p.languages,
-      fingerprint: p.fingerprint,
-      profileUrl: `${SITE}/gh/${encodedLogin}`,
-      resumeUrl: `${SITE}/gh/${encodedLogin}/resume`,
-      generatedAt: p.generatedAt,
-    },
-    {
-      status: 200,
-      headers: {
-        ...CORS_HEADERS,
-        'Cache-Control': SUCCESS_CACHE_CONTROL,
-      },
-    }
-  )
+  const body = JSON.stringify({
+    login: p.login,
+    name: p.name,
+    score: p.score,
+    tier: p.tier,
+    stats: p.stats,
+    contributionsCapped: p.contributionsCapped,
+    languages: p.languages,
+    fingerprint: p.fingerprint,
+    profileUrl: `${SITE}/gh/${encodedLogin}`,
+    resumeUrl: `${SITE}/gh/${encodedLogin}/resume`,
+    generatedAt: p.generatedAt,
+  })
+  const etag = computeWeakEtag(body)
+  const headers = buildConditionalHeaders(etag, SUCCESS_CACHE_CONTROL, {
+    ...CORS_HEADERS,
+    'Content-Type': 'application/json; charset=utf-8',
+  })
+
+  if (matchesIfNoneMatch(request.headers.get('if-none-match'), etag)) {
+    return new NextResponse(null, { status: 304, headers })
+  }
+
+  return new NextResponse(body, { status: 200, headers })
 }

@@ -3,6 +3,7 @@ import { loadBuilderProfile } from '@/app/lib/builderProfileCache'
 import { isValidGithubLogin } from '@/app/lib/githubProfile'
 import { compact } from '@/app/lib/profileFormat'
 import { OG, OG_SIZE, OgFrame, OgLogo, OgScoreRing, TIER_COLORS } from '@/app/components/site-shell/og'
+import { getSystemFlags } from '@/app/lib/systemGuard'
 
 export const alt = 'Verified developer profile on PROVN'
 export const size = OG_SIZE
@@ -52,6 +53,12 @@ function Fallback({ login }: { login: string | null }) {
 }
 
 export default async function OpengraphImage({ params }: { params: Promise<{ username: string }> }) {
+  if (getSystemFlags().disableImageGen) {
+    return new Response('Image generation temporarily disabled', {
+      status: 503,
+      headers: { 'Cache-Control': 'no-store' },
+    })
+  }
   const { username } = await params
   const result = await loadBuilderProfile(username)
 

@@ -1,6 +1,9 @@
 import { ImageResponse } from 'next/og'
-import type { NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
+import { gatekeepApiRequest } from '@/app/lib/apiGatekeeper'
+import { CACHE_HEADERS } from '@/app/lib/cachePolicy'
 import { isValidGithubLogin } from '@/app/lib/githubProfile'
+import { getSystemFlags } from '@/app/lib/systemGuard'
 import { monthName } from '@/app/lib/yearStats'
 import { loadYearStats } from '@/app/lib/yearStatsCache'
 import { getYearCardTheme, parseYearCardTheme } from '@/app/lib/yearCardThemes'
@@ -11,8 +14,8 @@ const CARD_WIDTH = 1200
 const CARD_HEIGHT = 630
 const YEAR = 2026
 
-const SUCCESS_CACHE_CONTROL = 'public, s-maxage=3600, stale-while-revalidate=86400'
-const ERROR_CACHE_CONTROL = 'no-store'
+const SUCCESS_CACHE_CONTROL = CACHE_HEADERS.ogPng
+const ERROR_CACHE_CONTROL = CACHE_HEADERS.noStore
 
 interface RouteContext {
   params: Promise<{ username: string }>
@@ -109,6 +112,28 @@ function renderErrorCard(
 }
 
 export async function GET(request: NextRequest, { params }: RouteContext) {
+  if (getSystemFlags().disableImageGen) {
+    return NextResponse.json(
+      { error: 'image_gen_disabled', message: 'Image generation is temporarily disabled.' },
+      { status: 503, headers: { 'Cache-Control': ERROR_CACHE_CONTROL, 'X-Content-Type-Options': 'nosniff' } }
+    )
+  }
+
+  const gate = gatekeepApiRequest(request.headers, 'image_gen')
+  if (!gate.allowed) {
+    return NextResponse.json(
+      { error: gate.status === 403 ? 'forbidden' : 'rate_limited', message: gate.reason },
+      {
+        status: gate.status,
+        headers: {
+          'Cache-Control': ERROR_CACHE_CONTROL,
+          'X-Content-Type-Options': 'nosniff',
+          ...(gate.retryAfterSeconds > 0 ? { 'Retry-After': String(gate.retryAfterSeconds) } : {}),
+        },
+      }
+    )
+  }
+
   const { username: rawParam } = await params
   const login = rawParam.replace(/\.png$/i, '').trim()
   const themeId = parseYearCardTheme(request.nextUrl.searchParams.get('theme'))

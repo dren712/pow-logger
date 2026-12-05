@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import Link from 'next/link'
+import ProGateCard from '@/app/components/ProGateCard'
 import { SITE } from '@/app/lib/profileFormat'
 
 export type EmbedTheme = 'dark' | 'light'
@@ -293,6 +294,12 @@ export default function EmbedBuilder({ initialUsername = 'torvalds' }: { initial
           </section>
         ))}
       </div>
+
+      <ProGateCard
+        feature="embed_unbranded"
+        title="White-label / remove PROVN branding"
+        compact
+      />
 
       <p role="status" aria-live="polite" className="pv-muted min-h-[1.25rem] text-sm">
         {copyStatus}
