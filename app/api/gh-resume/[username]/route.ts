@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { gatekeepApiRequest } from '@/app/lib/apiGatekeeper'
 import { loadBuilderProfile } from '@/app/lib/builderProfileCache'
+import {
+  buildConditionalHeaders,
+  CACHE_HEADERS,
+  computeWeakEtag,
+  matchesIfNoneMatch,
+} from '@/app/lib/cachePolicy'
 import { isValidGithubLogin } from '@/app/lib/githubProfile'
 import { PROFILE_ERRORS } from '@/app/lib/profileFormat'
 import {
@@ -11,8 +18,8 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-const CACHE_OK = 'public, s-maxage=3600, stale-while-revalidate=86400'
-const CACHE_ERROR = 'no-store'
+const CACHE_OK = CACHE_HEADERS.resumeExport
+const CACHE_ERROR = CACHE_HEADERS.noStore
 
 function errorStatus(reason: 'invalid' | 'not_found' | 'rate_limited' | 'unavailable'): number {
   switch (reason) {
@@ -31,6 +38,20 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ username: string }> }
 ) {
+  const gate = gatekeepApiRequest(request.headers, 'resume_export')
+  if (!gate.allowed) {
+    return NextResponse.json(
+      { error: gate.reason },
+      {
+        status: gate.status,
+        headers: {
+          'Cache-Control': CACHE_ERROR,
+          ...(gate.retryAfterSeconds > 0 ? { 'Retry-After': String(gate.retryAfterSeconds) } : {}),
+        },
+      }
+    )
+  }
+
   const { username } = await params
 
   if (!isValidGithubLogin(username)) {
@@ -60,23 +81,29 @@ export async function GET(
   const isDownload = downloadParam === '1' || downloadParam === 'true'
   const filename = resumeFilename(result.profile.login, format)
 
-  const headers: Record<string, string> = {
+  const extraHeaders: Record<string, string> = {
     'Content-Type':
       format === 'json'
         ? 'application/json; charset=utf-8'
         : 'text/markdown; charset=utf-8',
-    'Cache-Control': CACHE_OK,
     'X-Content-Type-Options': 'nosniff',
   }
 
   if (isDownload) {
-    headers['Content-Disposition'] = `attachment; filename="${filename}"`
+    extraHeaders['Content-Disposition'] = `attachment; filename="${filename}"`
   }
 
   const body =
     format === 'json'
       ? JSON.stringify(toJsonResume(result.profile), null, 2)
       : toMarkdownResume(result.profile)
+
+  const etag = computeWeakEtag(body)
+  const headers = buildConditionalHeaders(etag, CACHE_OK, extraHeaders)
+
+  if (matchesIfNoneMatch(request.headers.get('if-none-match'), etag)) {
+    return new NextResponse(null, { status: 304, headers })
+  }
 
   return new NextResponse(body, { status: 200, headers })
 }

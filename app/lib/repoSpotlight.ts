@@ -1,8 +1,14 @@
 import { unstable_cache } from 'next/cache'
+import { githubFetchJson } from './githubClient'
 import { isValidGithubLogin, normalizeWebsite } from './githubProfile'
 import { SITE } from './profileFormat'
+import {
+  canCallUpstream,
+  getSystemFlags,
+  recordUpstreamRateLimit,
+  recordUpstreamSuccess,
+} from './systemGuard'
 
-const GITHUB_API = 'https://api.github.com'
 export const REPO_SPOTLIGHT_REVALIDATE_SECONDS = 3600
 export const DEFAULT_CONTRIBUTOR_LIMIT = 12
 
@@ -228,14 +234,34 @@ export function buildRepoBadgeMarkdown(owner: string, name: string, site = SITE)
 }
 
 async function githubRepoGet(path: string): Promise<Response> {
-  const headers: Record<string, string> = {
-    Accept: 'application/vnd.github+json',
-    'User-Agent': 'PROVN-Repo-Spotlight',
+  const allowance = canCallUpstream('github-rest')
+  if (!allowance.allowed) {
+    return new Response(null, {
+      status: 429,
+      headers: { 'Retry-After': String(allowance.retryAfterSeconds) },
+    })
   }
-  if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
+
+  const res = await githubFetchJson(path, {
+    headers: { 'User-Agent': 'PROVN-Repo-Spotlight' },
+  })
+
+  if (res.rateLimited || res.status === 403 || res.status === 429) {
+    recordUpstreamRateLimit('github-rest', res.resetAt ?? undefined)
+  } else if (res.ok) {
+    recordUpstreamSuccess('github-rest')
   }
-  return fetch(`${GITHUB_API}${path}`, { headers, cache: 'no-store' })
+
+  if (res.status === 0) {
+    return new Response(null, { status: 503 })
+  }
+  if (res.status === 204) {
+    return new Response(null, { status: 204 })
+  }
+  return new Response(res.data !== null ? JSON.stringify(res.data) : null, {
+    status: res.status,
+    headers: { 'Content-Type': 'application/json' },
+  })
 }
 
 function classifyHttpError(status: number): 'not_found' | 'rate_limited' | 'unavailable' {
@@ -247,6 +273,9 @@ function classifyHttpError(status: number): 'not_found' | 'rate_limited' | 'unav
 export async function fetchRepoSpotlight(owner: string, name: string): Promise<RepoSpotlightResult> {
   if (!isValidRepoOwner(owner) || !isValidRepoName(name)) {
     return { ok: false, reason: 'invalid' }
+  }
+  if (getSystemFlags().disableRepoSpotlight) {
+    return { ok: false, reason: 'unavailable' }
   }
 
   const encodedOwner = encodeURIComponent(owner)

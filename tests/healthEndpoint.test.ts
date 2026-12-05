@@ -66,7 +66,7 @@ async function run() {
       const body = await res.json()
       assert.deepStrictEqual(
         Object.keys(body).sort(),
-        ['checks', 'killSwitches', 'status', 'timestamp', 'version']
+        ['checks', 'circuits', 'githubPool', 'killSwitches', 'status', 'timestamp', 'version']
       )
       assert.strictEqual(body.status, 'ok')
       assert.strictEqual(body.version, 'v2')
@@ -81,6 +81,13 @@ async function run() {
         disablePublicApi: false,
         disableRepoSpotlight: false,
       })
+      assert.deepStrictEqual(body.githubPool, {
+        poolSize: 1,
+        availableTokens: 1,
+        coolingDownTokens: 0,
+      })
+      assert.strictEqual(body.circuits['github-rest'].state, 'closed')
+      assert.strictEqual(body.circuits['github-search'].state, 'closed')
     }
   )
   console.log('  ✓ healthy configuration returns 200 ok with Cache-Control: no-store')

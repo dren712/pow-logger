@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
+import { getGithubPoolStatus, type GithubPoolStatus } from '@/app/lib/githubClient'
 import { isTailorEnabled } from '@/app/lib/resumeTailor'
+import { getCircuitStates, type CircuitStatesSnapshot } from '@/app/lib/systemGuard'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +21,8 @@ interface HealthPayload {
     disablePublicApi: boolean
     disableRepoSpotlight: boolean
   }
+  githubPool: GithubPoolStatus
+  circuits: CircuitStatesSnapshot
 }
 
 const PLACEHOLDER_SUPABASE_URLS = new Set([
@@ -92,6 +96,9 @@ function buildHealthSnapshot(env: NodeJS.ProcessEnv): { payload: HealthPayload; 
   const isDegraded =
     fullDegradation || anyKillSwitchActive || !githubTokenConfigured || !supabaseConfigured
 
+  const githubPool = getGithubPoolStatus(env)
+  const circuits = getCircuitStates()
+
   return {
     httpStatus: fullDegradation ? 503 : 200,
     payload: {
@@ -108,6 +115,8 @@ function buildHealthSnapshot(env: NodeJS.ProcessEnv): { payload: HealthPayload; 
         disablePublicApi,
         disableRepoSpotlight,
       },
+      githubPool,
+      circuits,
     },
   }
 }
@@ -137,6 +146,12 @@ export async function GET(): Promise<NextResponse<HealthPayload>> {
           disablePublicApi: false,
           disableRepoSpotlight: false,
         },
+        githubPool: {
+          poolSize: 0,
+          availableTokens: 0,
+          coolingDownTokens: 0,
+        },
+        circuits: getCircuitStates(),
       },
       { status: 503, headers }
     )

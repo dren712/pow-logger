@@ -1,6 +1,8 @@
 import { ImageResponse } from 'next/og'
-import type { NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
+import { gatekeepApiRequest } from '@/app/lib/apiGatekeeper'
 import { loadBuilderProfile } from '@/app/lib/builderProfileCache'
+import { CACHE_HEADERS } from '@/app/lib/cachePolicy'
 import {
   buildCompareMatchup,
   isSafeAvatarUrl,
@@ -10,12 +12,13 @@ import {
   type CompareMetric,
   type MatchupWinner,
 } from '@/app/lib/compareCard'
+import { getSystemFlags } from '@/app/lib/systemGuard'
 import { OG, OG_SIZE, OgLogo, TIER_COLORS } from '@/app/components/site-shell/og'
 
 export const runtime = 'nodejs'
 
-const CACHE_OK = 'public, s-maxage=3600, stale-while-revalidate=86400'
-const CACHE_NO_STORE = 'no-store'
+const CACHE_OK = CACHE_HEADERS.ogPng
+const CACHE_NO_STORE = CACHE_HEADERS.noStore
 
 async function avatarDataUrl(url: string): Promise<string | null> {
   if (!isSafeAvatarUrl(url)) return null
@@ -469,6 +472,27 @@ function MatchupCard({
 }
 
 export async function GET(request: NextRequest) {
+  if (getSystemFlags().disableImageGen) {
+    return NextResponse.json(
+      { error: 'image_gen_disabled', message: 'Image generation is temporarily disabled.' },
+      { status: 503, headers: { 'Cache-Control': CACHE_NO_STORE } }
+    )
+  }
+
+  const gate = gatekeepApiRequest(request.headers, 'image_gen')
+  if (!gate.allowed) {
+    return NextResponse.json(
+      { error: gate.status === 403 ? 'forbidden' : 'rate_limited', message: gate.reason },
+      {
+        status: gate.status,
+        headers: {
+          'Cache-Control': CACHE_NO_STORE,
+          ...(gate.retryAfterSeconds > 0 ? { 'Retry-After': String(gate.retryAfterSeconds) } : {}),
+        },
+      }
+    )
+  }
+
   const { searchParams } = new URL(request.url)
   const parsed = parseCompareParams(searchParams.get('a'), searchParams.get('b'))
 

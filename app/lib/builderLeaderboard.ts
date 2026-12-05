@@ -1,6 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
 import { isConfiguredSupabaseUrl } from './canonicalMessage'
 import type { BuilderProfile } from './githubProfile'
+import {
+  clampLeaderboardLimit,
+  markLeaderboardRowPersisted,
+  shouldPersistLeaderboardRow,
+} from './leaderboardThrottle'
 
 export interface LeaderboardRow {
   login: string
@@ -37,12 +42,19 @@ export function toLeaderboardRow(profile: BuilderProfile) {
 export async function saveToLeaderboard(profile: BuilderProfile): Promise<boolean> {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!serviceKey || !isConfiguredSupabaseUrl(supabaseUrl)) return false
+  if (!shouldPersistLeaderboardRow(profile.login, profile.score, profile.fingerprint)) {
+    return true
+  }
   try {
     const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
     // A login can move to another account; drop the old holder's row so the unique login index accepts this one.
     await supabase.from('builder_profiles').delete().ilike('login', profile.login).neq('github_id', profile.githubId)
     const { error } = await supabase.from('builder_profiles').upsert(toLeaderboardRow(profile), { onConflict: 'github_id' })
-    return !error
+    if (!error) {
+      markLeaderboardRowPersisted(profile.login, profile.score, profile.fingerprint)
+      return true
+    }
+    return false
   } catch {
     return false
   }
@@ -64,6 +76,7 @@ export async function removeFromLeaderboard(login: string): Promise<boolean> {
 export async function fetchLeaderboard(limit = 100): Promise<LeaderboardRow[] | null> {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!key || !isConfiguredSupabaseUrl(supabaseUrl)) return null
+  const safeLimit = clampLeaderboardLimit(limit)
   try {
     const supabase = createClient(supabaseUrl, key, { auth: { persistSession: false } })
     const { data, error } = await supabase
@@ -71,7 +84,7 @@ export async function fetchLeaderboard(limit = 100): Promise<LeaderboardRow[] | 
       .select('login,name,avatar_url,score,tier,merged_external_prs,external_repos,stars,top_language')
       .order('score', { ascending: false })
       .order('merged_external_prs', { ascending: false })
-      .limit(limit)
+      .limit(safeLimit)
     if (error) return null
     return (data || []) as LeaderboardRow[]
   } catch {
