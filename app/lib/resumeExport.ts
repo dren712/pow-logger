@@ -161,7 +161,7 @@ export function toJsonResume(profile: BuilderProfile): JsonResume {
   const label =
     bio ||
     (company
-      ? `Software Engineer at ${company} · PROVN ${profile.tier}`
+      ? `Open-Source Builder (${company}) · PROVN ${profile.tier}`
       : `Open-Source Builder · PROVN ${profile.tier} (${profile.score}/100)`)
 
   const basics: JsonResumeBasics = {
