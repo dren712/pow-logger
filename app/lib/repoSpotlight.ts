@@ -327,16 +327,24 @@ class RepoSpotlightFetchError extends Error {
   }
 }
 
-// Throw on every non-ok result so invalid, not_found, rate_limited, and unavailable responses are never cached.
+type CachedRepoSpotlightResult =
+  | { ok: true; repo: RepoSpotlightData }
+  | { ok: false; reason: 'not_found' }
+
+// Return definitive not_found so deleted repos replace stale cached entries on revalidation,
+// while throwing on transient rate_limited/unavailable errors so outages are never cached.
 const cachedRepoSpotlight = unstable_cache(
-  async (owner: string, name: string): Promise<RepoSpotlightData> => {
+  async (owner: string, name: string): Promise<CachedRepoSpotlightResult> => {
     const result = await fetchRepoSpotlight(owner, name)
     if (!result.ok) {
+      if (result.reason === 'not_found') {
+        return { ok: false, reason: 'not_found' }
+      }
       throw new RepoSpotlightFetchError(result.reason)
     }
-    return result.repo
+    return { ok: true, repo: result.repo }
   },
-  ['repo-spotlight-v1'],
+  ['repo-spotlight-v2'],
   { revalidate: REPO_SPOTLIGHT_REVALIDATE_SECONDS }
 )
 
@@ -345,8 +353,7 @@ export async function loadRepoSpotlight(owner: string, name: string): Promise<Re
     return { ok: false, reason: 'invalid' }
   }
   try {
-    const repo = await cachedRepoSpotlight(owner.toLowerCase(), name.toLowerCase())
-    return { ok: true, repo }
+    return await cachedRepoSpotlight(owner.toLowerCase(), name.toLowerCase())
   } catch (error) {
     return {
       ok: false,
