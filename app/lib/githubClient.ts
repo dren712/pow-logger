@@ -26,9 +26,29 @@ export interface GithubFetchResult<T = unknown> {
   resetAt: number | null
 }
 
+type GithubQuotaScope = 'core' | 'search'
+
 const cooldowns = new Map<string, number>()
 let roundRobinCursor = 0
 const inFlight = new Map<string, Promise<GithubFetchResult<unknown>>>()
+
+function quotaScopeForUrl(normalizedUrl: string): GithubQuotaScope {
+  try {
+    const parsed = new URL(normalizedUrl)
+    return parsed.pathname.startsWith('/search/') ? 'search' : 'core'
+  } catch {
+    return 'core'
+  }
+}
+
+function cooldownKey(token: string, scope: GithubQuotaScope): string {
+  return `${scope}:${token}`
+}
+
+function tokenFromCooldownKey(key: string): string {
+  const idx = key.indexOf(':')
+  return idx >= 0 ? key.slice(idx + 1) : key
+}
 
 export function parseGithubTokens(
   env: Record<string, string | undefined> = process.env
@@ -51,9 +71,10 @@ export function parseGithubTokens(
 }
 
 function pruneExpiredCooldowns(nowMs: number, activeTokens?: Set<string>): void {
-  for (const [token, until] of cooldowns.entries()) {
+  for (const [key, until] of cooldowns.entries()) {
+    const token = tokenFromCooldownKey(key)
     if (until <= nowMs || (activeTokens && !activeTokens.has(token))) {
-      cooldowns.delete(token)
+      cooldowns.delete(key)
     }
   }
 }
@@ -68,8 +89,12 @@ export function getGithubPoolStatus(
 
   let coolingDownTokens = 0
   for (const token of tokens) {
-    const until = cooldowns.get(token)
-    if (until !== undefined && until > nowMs) {
+    const coreUntil = cooldowns.get(cooldownKey(token, 'core'))
+    const searchUntil = cooldowns.get(cooldownKey(token, 'search'))
+    if (
+      (coreUntil !== undefined && coreUntil > nowMs) ||
+      (searchUntil !== undefined && searchUntil > nowMs)
+    ) {
       coolingDownTokens += 1
     }
   }
@@ -165,6 +190,7 @@ function computeCooldownUntil(headers: Headers, nowMs: number): number {
 function pickNextHealthyToken(
   tokens: string[],
   tried: Set<string>,
+  scope: GithubQuotaScope,
   nowMs: number
 ): string | null {
   if (tokens.length === 0) return null
@@ -173,10 +199,11 @@ function pickNextHealthyToken(
     const idx = (start + offset) % tokens.length
     const token = tokens[idx]
     if (tried.has(token)) continue
-    const until = cooldowns.get(token)
+    const key = cooldownKey(token, scope)
+    const until = cooldowns.get(key)
     if (until !== undefined) {
       if (until <= nowMs) {
-        cooldowns.delete(token)
+        cooldowns.delete(key)
       } else {
         continue
       }
@@ -285,12 +312,14 @@ async function executeGithubFetch<T>(
     }
   }
 
+  const scope = quotaScopeForUrl(normalizedUrl)
   const tried = new Set<string>()
   let lastRateLimitedResult: GithubFetchResult<T> | null = null
+  let lastUnauthorizedResult: GithubFetchResult<T> | null = null
 
   while (tried.size < tokens.length) {
     const nowMs = nowFn()
-    const token = pickNextHealthyToken(tokens, tried, nowMs)
+    const token = pickNextHealthyToken(tokens, tried, scope, nowMs)
     if (!token) break
     tried.add(token)
 
@@ -302,11 +331,27 @@ async function executeGithubFetch<T>(
         signal: AbortSignal.timeout(timeoutMs),
       })
       const afterMs = nowFn()
+
+      if (res.status === 401) {
+        const until = afterMs + MAX_COOLDOWN_MS
+        cooldowns.set(cooldownKey(token, 'core'), until)
+        cooldowns.set(cooldownKey(token, 'search'), until)
+        const data = method === 'HEAD' ? null : await parseResponseData<T>(res)
+        lastUnauthorizedResult = {
+          status: 401,
+          ok: false,
+          data,
+          rateLimited: false,
+          resetAt: null,
+        }
+        continue
+      }
+
       const rateLimited = isRateLimitResponse(res.status, res.headers)
 
       if (rateLimited) {
         const until = computeCooldownUntil(res.headers, afterMs)
-        cooldowns.set(token, until)
+        cooldowns.set(cooldownKey(token, scope), until)
         const data = method === 'HEAD' ? null : await parseResponseData<T>(res)
         lastRateLimitedResult = {
           status: res.status,
@@ -339,7 +384,7 @@ async function executeGithubFetch<T>(
 
   let earliestReset: number | null = null
   for (const token of tokens) {
-    const until = cooldowns.get(token)
+    const until = cooldowns.get(cooldownKey(token, scope))
     if (until !== undefined && (earliestReset === null || until < earliestReset)) {
       earliestReset = until
     }
@@ -350,6 +395,10 @@ async function executeGithubFetch<T>(
       ...lastRateLimitedResult,
       resetAt: earliestReset ?? lastRateLimitedResult.resetAt,
     }
+  }
+
+  if (lastUnauthorizedResult) {
+    return lastUnauthorizedResult
   }
 
   // Every configured token is currently in cooldown.
