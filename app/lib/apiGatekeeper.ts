@@ -141,8 +141,8 @@ export function gatekeepApiRequest(
   }
 
   const ip = extractClientIp(headers)
-  const effectiveLimit = isSocialBot ? policy.socialBotLimit : policy.limit
-  const bucketKey = `${effectivePolicyName}:${isSocialBot ? 'social' : 'client'}:${ip}`
+  const effectiveLimit = policy.limit
+  const bucketKey = `${effectivePolicyName}:${ip}`
 
   const existing = windowStore.get(bucketKey)
   const windowStart = now - policy.windowMs

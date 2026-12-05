@@ -195,7 +195,7 @@ console.log('Testing API rate-limit & scraper gatekeeper...')
   console.log('  ✓ sliding-window 429 enforcement, Retry-After calculation, and bucket isolation')
 }
 
-// 5. Social preview bots receive generous allowance
+// 5. Social preview bots bypass scraper blocklist without receiving an unverified quota bypass
 {
   _resetGatekeeperForTests()
   const baseTime = 1_700_000_000_000
@@ -204,17 +204,21 @@ console.log('Testing API rate-limit & scraper gatekeeper...')
     'user-agent': 'Twitterbot/1.0',
   })
 
-  // Exceed normal image_gen limit (20) cleanly
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < GATEKEEPER_POLICIES.image_gen.limit; i++) {
     const res = gatekeepApiRequest(twitterHeaders, 'image_gen', baseTime + i)
     assert.strictEqual(res.allowed, true)
     if (res.allowed) {
-      assert.strictEqual(res.limit, GATEKEEPER_POLICIES.image_gen.socialBotLimit)
-      assert.ok(res.limit > GATEKEEPER_POLICIES.image_gen.limit)
+      assert.strictEqual(res.limit, GATEKEEPER_POLICIES.image_gen.limit)
     }
   }
 
-  console.log('  ✓ social preview bots bypass scraper block and get generous preview allowance')
+  const overLimit = gatekeepApiRequest(twitterHeaders, 'image_gen', baseTime + 500)
+  assert.strictEqual(overLimit.allowed, false)
+  if (!overLimit.allowed) {
+    assert.strictEqual(overLimit.status, 429)
+  }
+
+  console.log('  ✓ social preview bots bypass scraper blocklist while sharing standard per-IP quota')
 }
 
 // 6. Memory-cap pruning (> 5,000 entries)
