@@ -9,8 +9,16 @@ import {
   matchesIfNoneMatch,
 } from '@/app/lib/cachePolicy'
 import { renderRankCard } from '@/app/lib/rankCard'
+import { getSystemFlags } from '@/app/lib/systemGuard'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ username: string }> }) {
+  if (getSystemFlags().disableImageGen) {
+    return NextResponse.json(
+      { error: 'service_unavailable', message: 'Image generation is temporarily disabled.' },
+      { status: 503, headers: { 'Cache-Control': CACHE_HEADERS.noStore } }
+    )
+  }
+
   const gate = gatekeepApiRequest(request.headers, 'svg_card')
   if (!gate.allowed) {
     return NextResponse.json(

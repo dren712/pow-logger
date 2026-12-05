@@ -7,6 +7,7 @@ import {
   computeWeakEtag,
   matchesIfNoneMatch,
 } from '@/app/lib/cachePolicy'
+import { getSystemFlags } from '@/app/lib/systemGuard'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,6 +71,13 @@ function svg(label: string, value: string, color: string): string {
 }
 
 export async function GET(req: NextRequest, props: { params: Promise<{ username: string }> }) {
+  if (getSystemFlags().disableImageGen) {
+    return NextResponse.json(
+      { error: 'service_unavailable', message: 'Image generation is temporarily disabled.' },
+      { status: 503, headers: { 'Cache-Control': CACHE_HEADERS.noStore } }
+    )
+  }
+
   const gate = gatekeepApiRequest(req.headers, 'svg_card')
   if (!gate.allowed) {
     return NextResponse.json(
