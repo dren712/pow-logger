@@ -77,25 +77,25 @@ export const FEATURE_CATALOG: Record<FeatureKey, FeatureMetadata> = {
     tier: 'pro',
     title: 'AI Résumé Tailoring',
     reason: 'Tailoring your verified GitHub résumé to a specific job post requires PROVN Pro.',
-    priceHint: '$9/mo or $59/yr (₹899/yr)',
+    priceHint: '$9/mo or $59/yr (₹249/mo · ₹1,499/yr)',
   },
   embed_unbranded: {
     tier: 'pro',
     title: 'White-Label Embeds',
     reason: 'Removing PROVN branding from embeds and résumés is included in PROVN Pro.',
-    priceHint: '$9/mo or $59/yr (₹899/yr)',
+    priceHint: '$9/mo or $59/yr (₹249/mo · ₹1,499/yr)',
   },
   recruiter_bulk: {
     tier: 'team',
     title: 'Bulk Candidate Verification',
     reason: 'Batch GitHub verification and shared hiring shortlists require PROVN Teams.',
-    priceHint: '$49/seat/mo',
+    priceHint: '$49/seat/mo (₹1,499/seat/mo)',
   },
   api_high_volume: {
     tier: 'team',
     title: 'High-Volume Verification API',
     reason: 'High-throughput programmatic verification and ATS exports require PROVN Teams.',
-    priceHint: '$49/seat/mo',
+    priceHint: '$49/seat/mo (₹1,499/seat/mo)',
   },
 }
 

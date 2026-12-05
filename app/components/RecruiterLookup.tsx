@@ -117,8 +117,9 @@ export default function RecruiterLookup() {
   )
 }
 
-export function RecruiterWaitlist() {
+export function RecruiterWaitlist({ currency = 'USD' }: { currency?: 'USD' | 'INR' } = {}) {
   const emailId = useId()
+  const seatPrice = currency === 'INR' ? '₹1,499/seat/mo' : '$49/seat/mo'
   const [email, setEmail] = useState('')
   const [pending, setPending] = useState(false)
   const [joined, setJoined] = useState(false)
@@ -156,7 +157,7 @@ export function RecruiterWaitlist() {
     <section className="pv-card p-6 sm:p-8" aria-labelledby="recruiter-waitlist-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="pv-eyebrow">Team / Recruiter Early Access</p>
-        <span className="pv-chip pv-mono !text-[11px]">$49/seat/mo · planned</span>
+        <span className="pv-chip pv-mono !text-[11px]">{seatPrice} · planned</span>
       </div>
       <h2 id="recruiter-waitlist-heading" className="mt-3 text-[22px] font-bold tracking-tight text-white sm:text-[24px]">
         Screen engineering pipelines faster.
@@ -177,7 +178,7 @@ export function RecruiterWaitlist() {
           </li>
         ))}
       </ul>
-      <p className="text-[14px] font-medium text-white">Planned pricing: $49/seat/mo</p>
+      <p className="text-[14px] font-medium text-white">Planned pricing: {seatPrice}</p>
       <p className="pv-muted mt-1 text-[13px]">Join for early access. No payment, no commitment.</p>
       <form onSubmit={handleSubmit} className="mt-5">
         <label htmlFor={emailId} className="pv-muted text-[13px]">

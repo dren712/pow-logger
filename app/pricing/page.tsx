@@ -8,7 +8,7 @@ import { SITE } from '@/app/lib/profileFormat'
 
 const TITLE = 'Pricing — PROVN'
 const DESCRIPTION =
-  'Free forever for public GitHub profiles, 2026 Year Cards, README cards, and PDF résumés. Early Access plans for Pro ($9/mo, $59/yr, ₹899/yr), 30-Day Job-Hunt Pass ($15 / ₹149), and Teams ($49/seat/mo).'
+  'Free forever for public GitHub profiles, 2026 Year Cards, README cards, and PDF résumés. Early Access plans for Pro ($9/mo or $59/yr · India ₹249/mo or ₹1,499/yr), 60-Day Job-Hunt Pass ($15 / ₹399), and Teams ($49/seat/mo / ₹1,499/seat/mo).'
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -48,8 +48,8 @@ export default function PricingPage() {
             </h1>
             <p className="pv-muted mt-5 max-w-2xl text-[17px] leading-relaxed">
               Your public GitHub profile, builder score, 2026 Year Card, README badges, and PDF
-              résumé stay free forever. Pro, the 30-Day Job-Hunt Pass, and Teams are in Early Access
-              with regional India pricing and zero charge today.
+              résumé stay free forever. Pro, the 60-Day Job-Hunt Pass, and Teams are in Early Access
+              with localized India (INR) pricing and zero charge today.
             </p>
           </div>
         </section>

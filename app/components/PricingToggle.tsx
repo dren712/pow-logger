@@ -1,13 +1,15 @@
 'use client'
 
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { trackEvent } from '@/app/lib/analytics'
 import { RecruiterWaitlist } from '@/app/components/RecruiterLookup'
 import {
+  BILLING_INTERVALS,
   PRICING_CURRENCIES,
   PRICING_PLANS,
-  getPlanPrice,
+  resolvePlanPrice,
+  type BillingInterval,
   type PricingCurrency,
   type PricingPlan,
 } from '@/app/lib/pricingPlans'
@@ -22,7 +24,20 @@ function normalizeGithubHandle(raw: string): string {
 
 export default function PricingToggle() {
   const [currency, setCurrency] = useState<PricingCurrency>('USD')
+  const [interval, setInterval] = useState<BillingInterval>('monthly')
   const [selectedPlanName, setSelectedPlanName] = useState<string>('Pro')
+
+  useEffect(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+      const lang = typeof navigator !== 'undefined' ? navigator.language.toLowerCase() : ''
+      if (tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta' || lang.endsWith('-in')) {
+        setCurrency('INR')
+      }
+    } catch {
+      // Keep default USD when browser Intl is unavailable.
+    }
+  }, [])
 
   const emailId = useId()
   const handleId = useId()
@@ -90,45 +105,81 @@ export default function PricingToggle() {
 
   return (
     <div className="flex flex-col gap-12">
-      {/* Currency toggle */}
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+      {/* Currency & billing interval toggles */}
+      <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
         <div>
           <p className="pv-eyebrow">Plans &amp; regional pricing</p>
           <p className="pv-muted mt-1.5 text-[14px]">
-            Switch between Global (USD) and India (INR) pricing. Paid tiers are waitlist-only during Early Access.
+            Switch between Global (USD) and India (INR) pricing, and monthly or annual billing. Paid tiers are waitlist-only during Early Access.
           </p>
         </div>
 
-        <div
-          role="group"
-          aria-label="Billing currency"
-          className="inline-flex rounded-xl border border-[#1c222c] bg-[#0c0f14] p-1"
-        >
-          {PRICING_CURRENCIES.map((option) => {
-            const active = currency === option.code
-            return (
-              <button
-                key={option.code}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setCurrency(option.code)}
-                className={`cursor-pointer rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${
-                  active
-                    ? 'bg-[#2ee59d] text-[#04130c]'
-                    : 'text-[#8a93a3] hover:text-white'
-                }`}
-              >
-                {option.label}
-              </button>
-            )
-          })}
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label="Billing interval"
+            className="inline-flex rounded-xl border border-[#1c222c] bg-[#0c0f14] p-1"
+          >
+            {BILLING_INTERVALS.map((option) => {
+              const active = interval === option.id
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setInterval(option.id)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+                    active
+                      ? 'bg-[#2ee59d] text-[#04130c]'
+                      : 'text-[#8a93a3] hover:text-white'
+                  }`}
+                >
+                  <span>{option.label}</span>
+                  {option.badge && (
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                        active ? 'bg-[#04130c]/15 text-[#04130c]' : 'bg-[#2ee59d]/12 text-[#2ee59d]'
+                      }`}
+                    >
+                      {option.badge}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Billing currency"
+            className="inline-flex rounded-xl border border-[#1c222c] bg-[#0c0f14] p-1"
+          >
+            {PRICING_CURRENCIES.map((option) => {
+              const active = currency === option.code
+              return (
+                <button
+                  key={option.code}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setCurrency(option.code)}
+                  className={`cursor-pointer rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+                    active
+                      ? 'bg-[#2ee59d] text-[#04130c]'
+                      : 'text-[#8a93a3] hover:text-white'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
 
       {/* Plan cards */}
       <div className="grid gap-5 md:grid-cols-2">
         {PRICING_PLANS.map((plan) => {
-          const price = getPlanPrice(plan, currency)
+          const price = resolvePlanPrice(plan, currency, interval)
           return (
             <article
               key={plan.id}
@@ -159,11 +210,16 @@ export default function PricingToggle() {
                   </p>
                 )}
 
-                <div className="mt-5 flex items-baseline gap-1.5">
+                <div className="mt-5 flex flex-wrap items-baseline gap-2">
                   <span className="text-[36px] font-bold leading-none tracking-tight text-white tabular-nums">
                     {price.display}
                   </span>
                   <span className="pv-muted text-[14px] font-medium">{price.cadence}</span>
+                  {price.savingsPercent !== null && price.savingsPercent > 0 && (
+                    <span className="pv-mono rounded-md border border-[#2ee59d]/35 bg-[#2ee59d]/10 px-2 py-0.5 text-[11px] font-semibold text-[#2ee59d]">
+                      Save {price.savingsPercent}%
+                    </span>
+                  )}
                 </div>
                 <p className="pv-faint mt-1.5 text-[13px]">{price.sublabel}</p>
 
@@ -212,7 +268,9 @@ export default function PricingToggle() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="pv-eyebrow">Pro &amp; Job-Hunt Pass Waitlist</p>
             <span className="pv-chip pv-mono !text-[11px]">
-              {currency === 'INR' ? '₹899/yr · ₹149 pass' : '$9/mo · $59/yr · $15 pass'}
+              {currency === 'INR'
+                ? '₹249/mo · ₹1,499/yr · ₹399 60-day pass'
+                : '$9/mo · $59/yr · $15 60-day pass'}
             </span>
           </div>
           <h2
@@ -222,7 +280,7 @@ export default function PricingToggle() {
             Reserve {selectedPlanName} early access.
           </h2>
           <p className="pv-muted mt-2 text-[14px] leading-relaxed">
-            Get notified the day Pro and the 30-Day Job-Hunt Pass open. No payment or card required today.
+            Get notified the day Pro and the 60-Day Job-Hunt Pass open. No payment or card required today.
           </p>
 
           <form onSubmit={submitProWaitlist} className="mt-5 flex flex-col gap-3.5" noValidate>
@@ -308,7 +366,7 @@ export default function PricingToggle() {
         </section>
 
         <div ref={recruiterSectionRef} id="team-waitlist" className="flex flex-col gap-3">
-          <RecruiterWaitlist />
+          <RecruiterWaitlist currency={currency} />
           <p className="pv-faint px-1 text-[13px]">
             Hiring today?{' '}
             <Link href="/for-recruiters" className="pv-underline">
